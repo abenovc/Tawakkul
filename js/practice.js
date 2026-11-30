@@ -4,7 +4,9 @@
 const { $, $$, esc, shuffle, pick, sample, S, P, saveP, addXP, LBY, WORDS, WORD_KEYS, URL, Sound, strip, forms, syl, sylTr, route, mountQuiz, toast, plural } = window.T;
 const L = window.LETTERS, V = window.VOWELS, T = window.T;
 
-const PAIRS = [['ha', 'ha2'], ['ha', 'kha'], ['alif', 'ayn'], ['sin', 'sad'], ['ta', 'ta2'], ['dal', 'dad'], ['dhal', 'zay'], ['dhal', 'za2'], ['qaf', 'kaf'], ['kha', 'ghayn'], ['tha', 'sin'], ['ayn', 'ghayn']];
+const LW = window.LETTER_WORDS || {};
+const wordInfo = (w, l) => { const [s, a] = w[1].split('_').map(Number); return '<span class="ar-inline">' + T.hlWord(w[0], l) + '</span> ' + esc(window.arTr(w[0])) + ' (сура ' + s + ', аят ' + a + ', голос чтеца).'; };
+const PAIRS = [['ha', 'ha2'], ['ha', 'kha'], ['sin', 'sad'], ['ta', 'ta2'], ['dal', 'dad'], ['dhal', 'zay'], ['dhal', 'za2'], ['qaf', 'kaf'], ['kha', 'ghayn'], ['tha', 'sin'], ['ayn', 'ghayn']];
 
 /* 4 варианта: правильный + похожие + случайные */
 function letterOpts(l, n = 4, pool = L) {
@@ -14,22 +16,27 @@ function letterOpts(l, n = 4, pool = L) {
 }
 
 const GEN = {
+  /* Звук → буква: слово Корана в исполнении чтеца; вопрос — какая из букв в нём звучит.
+     Варианты-«ловушки» — похожие буквы, которых в слове нет. */
   sound() {
-    const l = pick(L), k = pick(['a', 'i', 'u']);
-    return { q: 'Какой слог вы слышите?', audio: b => Sound.play(URL.letter(l.id, k), b),
-      o: letterOpts(l).map(x => ({ h: syl(x, k), v: x.id, cls: 'ar-opt' })), a: l.id, explain: syl(l, k) + ' — ' + l.name };
+    const l = pick(L.filter(x => LW[x.c])), w = pick(LW[l.c]);
+    const sim = l.similar.map(id => LBY[id]).filter(x => LW[x.c] && !w[2].includes(x.c));
+    const rest = shuffle(L.filter(x => LW[x.c] && x !== l && !sim.includes(x) && !w[2].includes(x.c)));
+    const opts = shuffle([l, ...sample(sim, 2), ...rest].slice(0, 4));
+    return { q: 'Какая из этих букв звучит в слове?', audio: b => Sound.play(URL.word(w[1] + '.mp3'), b),
+      o: opts.map(x => ({ h: x.c, v: x.id, cls: 'ar-opt' })), a: l.id, report: w[0] + ' (' + w[1] + ')', explain: wordInfo(w, l) };
   },
   name() {
     const l = pick(L);
     return { q: 'Как называется эта буква?', prompt: '<div class="big-ar">' + l.c + '</div>',
-      o: letterOpts(l).map(x => ({ h: x.name, v: x.id })), a: l.id, after: () => Sound.play(URL.letter(l.id, 'name')) };
+      o: letterOpts(l).map(x => ({ h: x.name, v: x.id })), a: l.id, after: () => { if ((window.LETTER_NAMES || {})[l.id]) window.T.letterName(l.id); } };
   },
   syllable() {
     const l = pick(L), keys = V.map(v => v.key);
     const k = pick(keys);
     const others = shuffle(keys.filter(x => x !== k && sylTr(l, x) !== sylTr(l, k))).slice(0, 3);
     return { q: 'Как читается этот слог?', prompt: '<div class="big-ar">' + syl(l, k) + '</div>',
-      o: shuffle([k, ...others]).map(x => ({ h: sylTr(l, x), v: x })), a: k, after: () => Sound.play(URL.letter(l.id, k)),
+      o: shuffle([k, ...others]).map(x => ({ h: sylTr(l, x), v: x })), a: k,
       explain: V.find(v => v.key === k).name };
   },
   marks() {
@@ -45,11 +52,16 @@ const GEN = {
     return { q: 'Какая это буква? (форма ' + pos[1] + ')', prompt: '<div class="big-ar">' + forms(l)[pos[0]] + '</div>',
       o: letterOpts(l, 4, L.filter(x => x.id !== 'alif')).map(x => ({ h: x.c, v: x.id, cls: 'ar-opt' })), a: l.id, explain: l.name };
   },
+  /* Похожие звуки: слово чтеца, в котором есть только одна буква из пары */
   pairs() {
-    const pr = pick(PAIRS), l = LBY[pick(pr)], k = pick(['a', 'i', 'u']);
-    return { q: 'Какой из двух звуков прозвучал?', audio: b => Sound.play(URL.letter(l.id, k), b),
-      o: shuffle(pr).map(id => ({ h: syl(LBY[id], k) + '<span style="font-family:var(--f-ui);font-size:14px;margin-left:10px">' + LBY[id].name + '</span>', v: id, cls: 'ar-opt' })), a: l.id,
-      explain: 'Послушайте ещё раз и сравните: ' + pr.map(id => LBY[id].name).join(' / ') };
+    let pr, l, w;
+    for (let t = 0; t < 50; t++) {
+      pr = pick(PAIRS); l = LBY[pick(pr)]; const o = LBY[pr[0] === l.id ? pr[1] : pr[0]];
+      const ok = (LW[l.c] || []).filter(x => !x[2].includes(o.c)); if (ok.length) { w = pick(ok); break; }
+    }
+    return { q: 'Какой из двух звуков есть в этом слове?', audio: b => Sound.play(URL.word(w[1] + '.mp3'), b),
+      o: shuffle(pr).map(id => ({ h: LBY[id].c + '<span style="font-family:var(--f-ui);font-size:14px;margin-left:10px">' + LBY[id].name + '</span>', v: id, cls: 'ar-opt' })), a: l.id,
+      report: w[0] + ' (' + w[1] + ')', explain: wordInfo(w, l) + ' Сравните: ' + pr.map(id => LBY[id].name).join(' / ') + '.' };
   },
   words() {
     let k; do { k = pick(WORD_KEYS); } while (strip(WORDS[k].t).length < 3);
@@ -57,13 +69,13 @@ const GEN = {
     const opts = [k]; const seen = new Set([base]);
     for (const x of shuffle(WORD_KEYS)) { const b = strip(WORDS[x].t); if (!seen.has(b) && b.length >= 3) { seen.add(b); opts.push(x); if (opts.length === 4) break; } }
     return { q: 'Какое слово прочитал чтец?', audio: b => Sound.play(URL.word(w.a), b), one: false,
-      o: shuffle(opts).map(x => ({ h: esc(WORDS[x].t), v: x, cls: 'q-opt' })), a: k, explain: w.tr + ' — «' + w.ru + '» (' + w.vk + ')' };
+      o: shuffle(opts).map(x => ({ h: esc(WORDS[x].t), v: x, cls: 'q-opt' })), a: k, explain: '<span class="ar-inline">' + esc(w.t) + '</span> ' + esc(window.arTr(w.t)) + ' — «' + esc(w.ru) + '» (сура ' + w.vk.replace(':', ', аят ') + ')' };
   }
 };
 
 window.PRACTICE = [
-  { id: 'sound', name: 'Звук → буква', icon: 'ear', desc: 'Слушайте слог и выбирайте, какая буква прозвучала. Варианты подобраны из похожих звуков.' },
-  { id: 'pairs', name: 'Похожие звуки', icon: 'scale', desc: '<span class="ar-inline">ح</span> или <span class="ar-inline">ه</span>? <span class="ar-inline">س</span> или <span class="ar-inline">ص</span>? <span class="ar-inline">ق</span> или <span class="ar-inline">ك</span>? Тренировка самых трудных для русского уха пар.' },
+  { id: 'sound', name: 'Звук → буква', icon: 'ear', desc: 'Чтец читает слово из Корана — определите, какая буква в нём звучит. Варианты подобраны из похожих звуков.' },
+  { id: 'pairs', name: 'Похожие звуки', icon: 'scale', desc: '<span class="ar-inline">ح</span> или <span class="ar-inline">ه</span>? <span class="ar-inline">س</span> или <span class="ar-inline">ص</span>? <span class="ar-inline">ق</span> или <span class="ar-inline">ك</span>? Слова в исполнении чтеца — тренировка самых трудных для русского уха пар.' },
   { id: 'name', name: 'Названия букв', icon: 'speech', desc: 'Узнавайте буквы по виду и вспоминайте их названия.' },
   { id: 'forms', name: 'Формы букв', icon: 'puzzle', desc: 'Узнавайте буквы в начале, середине и конце слова.' },
   { id: 'marks', name: 'Огласовки', icon: 'pencil', desc: 'Фатха, кясра, дамма, сукун, шадда и танвин — распознавайте знаки.' },
@@ -114,7 +126,7 @@ function cards(root) {
       <div class="row" style="justify-content:center;margin-top:20px" id="cb" hidden><button class="btn ghost" id="no">${T.ic('x')} Не помню</button><button class="btn" id="yes">${T.ic('check')} Помню</button></div>
       <p class="small muted" style="text-align:center;margin-top:14px">Буква попадает в «выученные», когда вы трижды подряд её вспомнили.</p>`;
     const fl = $('#fl');
-    fl.onclick = e => { if (e.target.closest('[data-snd]')) return; fl.classList.toggle('flip'); if (fl.classList.contains('flip')) { $('#cb').hidden = false; Sound.play(URL.letter(cur.id, 'name')); } };
+    fl.onclick = e => { if (e.target.closest('[data-snd]')) return; fl.classList.toggle('flip'); if (fl.classList.contains('flip')) { $('#cb').hidden = false; window.T.letterName(cur.id); } };
     $('#no').onclick = () => { P.cards[cur.id] = 0; saveP(); show(); };
     $('#yes').onclick = () => {
       P.cards[cur.id] = boxOf(cur) + 1; addXP(1);

@@ -105,12 +105,13 @@ route(/^namaz(?:\/(month))?$/, (root, month) => {
     <div class="pt-right">${arc(st.t, st.h)}</div>
     <div class="pt-tiles">${NAMES.map(([k, n, kz]) => `<div class="pt-tile ${k === st.cur && k !== 'sunrise' ? 'now' : ''} ${k === st.next ? 'next' : ''}"><span>${n}<small>${kz}</small></span><b>${hm(st.t[k])}</b></div>`).join('')}</div>
   </section>
-  ${month ? monthTable(st.p) : `
+  ${month ? monthTable(st.p) : notifyCard() + `
   <div class="grid g2 section pt-info">
     <a class="card cont-card" href="#/zikr/${st.h < st.t.asr && st.h >= st.t.fajr ? 'morning' : 'evening'}">${stk('zikr', 'md')}<div><div class="eyebrow">Азкары</div><h3>${st.h < st.t.asr && st.h >= st.t.fajr ? 'Утренние азкары — после Фаджра' : 'Вечерние азкары — после Асра'}</h3><span class="small muted">14 зикров со счётчиком</span></div>${ic('right', 'go')}</a>
     <div class="card"><div class="card-h">${stk('bulb', 'md')}<div><h3>Как считается время</h3></div></div><p class="small" style="margin:0">По методике Духовного управления мусульман Казахстана: Фаджр и Иша — солнце на 15° под горизонтом, Аср — по ханафитскому мазхабу, с поправками в несколько минут. Расчёт идёт прямо на устройстве, без интернета. Возможна разница с muftyat.kz в 1–2 минуты.</p></div>
   </div>`}`;
   bindCity($('#pt-sel'));
+  if (!month) bindNotify();
   const tickEl = $('#pt-count');
   const tick = () => {
     if (!document.body.contains(tickEl)) { clearInterval(iv); return; }
@@ -121,6 +122,87 @@ route(/^namaz(?:\/(month))?$/, (root, month) => {
   };
   const iv = setInterval(tick, 1000); tick();
 });
+/* ================= уведомления ================= */
+const PN = () => { if (!S.pn) S.pn = { on: false, before: 0, list: { fajr: true, sunrise: false, dhuhr: true, asr: true, maghrib: true, isha: true } }; return S.pn; };
+const perm = () => ('Notification' in window) ? Notification.permission : 'unsupported';
+function notifyCard() {
+  const pn = PN(), p = perm();
+  const status = p === 'unsupported' ? 'Этот браузер не поддерживает уведомления — используйте календарь ниже.'
+    : p === 'denied' ? 'Уведомления запрещены в настройках браузера. Разрешите их для этого сайта или используйте календарь.'
+    : pn.on && p === 'granted' ? 'Включены. Придут, пока приложение открыто или свёрнуто.' : 'Выключены.';
+  return `<div class="card section pn-card">
+    <div class="card-h">${stk('bolt', 'md')}<div><h3>Уведомления о намазе</h3><p class="small muted" id="pn-status">${status}</p></div><span class="spacer"></span>
+      <label class="toggle"><input type="checkbox" id="pn-on" ${pn.on && p === 'granted' ? 'checked' : ''} ${p === 'unsupported' ? 'disabled' : ''}> Включить</label></div>
+    <div class="pn-grid">
+      <div><div class="set-l">Какие намазы</div><div class="pn-list">${NAMES.map(([k, n]) => `<label class="fchip ${pn.list[k] ? 'on' : ''}"><input type="checkbox" data-pn="${k}" ${pn.list[k] ? 'checked' : ''} hidden>${n}</label>`).join('')}</div></div>
+      <div><div class="set-l">Напомнить</div><div class="seg sm-seg" id="pn-before">${[[0, 'В момент'], [5, 'За 5 мин'], [10, 'За 10'], [15, 'За 15']].map(([v, t]) => `<button data-v="${v}" class="${pn.before === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn sm ghost" id="pn-test">Проверить уведомление</button><button class="btn sm" id="pn-ics">${stk('calendar', 'xs')} Добавить в календарь телефона (30 дней)</button></div>
+    <p class="small muted" style="margin:10px 0 0">Браузер не может будить закрытое приложение. Чтобы напоминания приходили <b>всегда</b> — даже при закрытом приложении и без интернета, — нажмите «Добавить в календарь»: откроется файл с расписанием намазов на 30 дней и напоминаниями; подтвердите добавление в календарь iPhone или Android. Через месяц добавьте следующий.</p>
+  </div>`;
+}
+function bindNotify() {
+  const pn = PN();
+  $('#pn-on').onchange = async e => {
+    if (e.target.checked) {
+      const r = await Notification.requestPermission();
+      if (r !== 'granted') { e.target.checked = false; toast('Уведомления не разрешены браузером'); pn.on = false; saveS(); return; }
+      pn.on = true; toast('Уведомления о намазе включены', 'bolt');
+    } else pn.on = false;
+    saveS(); $('#pn-status').textContent = pn.on ? 'Включены. Придут, пока приложение открыто или свёрнуто.' : 'Выключены.';
+  };
+  $$('[data-pn]').forEach(c => c.onchange = () => { pn.list[c.dataset.pn] = c.checked; c.parentElement.classList.toggle('on', c.checked); saveS(); });
+  $$('#pn-before button').forEach(b => b.onclick = () => { pn.before = +b.dataset.v; saveS(); $$('#pn-before button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#pn-test').onclick = async () => {
+    if (perm() === 'default') await Notification.requestPermission();
+    if (perm() !== 'granted') { toast('Сначала разрешите уведомления'); return; }
+    show('Так будет выглядеть уведомление', 'Зухр — 12:08 · ' + place().name, 'test');
+  };
+  $('#pn-ics').onclick = () => downloadIcs();
+}
+async function show(title, body, tag) {
+  const opt = { body, tag, icon: 'assets/app/icon-192.png', badge: 'assets/app/icon-192.png', vibrate: [200, 100, 200], renotify: true };
+  try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) { r.showNotification(title, opt); return; } } catch (e) {}
+  try { new Notification(title, opt); } catch (e) {}
+}
+/* проверка раз в 20 секунд: не пропустить намаз, даже если таймеры браузера «уснули» */
+const fired = new Set();
+setInterval(() => {
+  const pn = S.pn; if (!pn || !pn.on || perm() !== 'granted') return;
+  const p = place(), d = new Date(), t = calc(d, p.lat, p.lng), h = nowH();
+  NAMES.forEach(([k, n]) => {
+    if (!pn.list[k]) return;
+    const at = t[k] - (pn.before || 0) / 60, key = d.toDateString() + k + pn.before;
+    if (h >= at && h - at < 10 / 60 && !fired.has(key)) {
+      fired.add(key);
+      const when = pn.before ? `через ${pn.before} мин — ${hm(t[k])}` : 'наступило время намаза';
+      show(k === 'sunrise' ? `Восход — ${hm(t[k])}` : `${n} — ${when}`, `${p.name} · ${k === 'sunrise' ? 'время Фаджра закончилось' : 'Аллаху акбар'}`, 'namaz-' + k);
+      if (document.visibilityState === 'visible') toast(`${n}: ${pn.before ? 'через ' + pn.before + ' мин' : 'время намаза'}`, 'mosque');
+    }
+  });
+}, 20000);
+/* расписание на 30 дней в формате календаря (.ics) с напоминаниями */
+function downloadIcs() {
+  const pn = PN(), p = place(), pad = n => String(n).padStart(2, '0');
+  const utc = (d, h) => { const ms = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + (h - TZ) * 3600e3; const x = new Date(Math.round(ms / 60000) * 60000); return x.getUTCFullYear() + pad(x.getUTCMonth() + 1) + pad(x.getUTCDate()) + 'T' + pad(x.getUTCHours()) + pad(x.getUTCMinutes()) + '00Z'; };
+  const stamp = utc(new Date(), nowH());
+  let ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Tawakkul//Namaz//RU\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:Намаз · ' + p.name + '\r\n';
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i); const t = calc(d, p.lat, p.lng);
+    NAMES.forEach(([k, n]) => {
+      if (k === 'sunrise' || !pn.list[k]) return;
+      ics += 'BEGIN:VEVENT\r\nUID:' + utc(d, t[k]) + '-' + k + '@tawakkul\r\nDTSTAMP:' + stamp + '\r\nDTSTART:' + utc(d, t[k]) + '\r\nDURATION:PT15M\r\nSUMMARY:' + n + ' — намаз\r\nDESCRIPTION:' + p.name + ' · время по методике ДУМК (Tawakkul)\r\n' +
+        'BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:' + n + '\r\nTRIGGER:' + (pn.before ? '-PT' + pn.before + 'M' : 'PT0M') + '\r\nEND:VALARM\r\nEND:VEVENT\r\n';
+    });
+  }
+  ics += 'END:VCALENDAR\r\n';
+  const a = document.createElement('a');
+  a.href = URL_.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  a.download = 'namaz-' + p.name.toLowerCase() + '.ics'; document.body.appendChild(a); a.click(); a.remove();
+  toast('Файл календаря скачан — откройте его и подтвердите добавление', 'calendar');
+}
+const URL_ = window.URL;
+
 function monthTable(p) {
   const d = new Date(), y = d.getFullYear(), m = d.getMonth(), n = new Date(y, m + 1, 0).getDate();
   let rows = '';

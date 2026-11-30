@@ -182,6 +182,7 @@ route(/^alphabet(?:\/(\w+))?$/, (root, tab = 'letters') => {
     let g = 'short';
     body.innerHTML = `<div class="row" style="margin-bottom:16px"><div class="filters" style="margin:0">${groups.map(([k, n]) => `<button class="fchip ${k === g ? 'on' : ''}" data-g="${k}">${n}</button>`).join('')}</div></div>
       <div class="tip" style="margin-bottom:16px">Нажмите на слог, чтобы услышать его. Нажмите на букву в начале строки — прозвучит весь ряд по очереди. Повторяйте вслух за диктором. Долгие гласные звучат вдвое дольше коротких.</div>
+      <div class="warn" style="margin-bottom:16px"><b>Слоги озвучены синтезатором речи — это ориентир, а не эталон.</b> Автоматическая проверка показала, что синтезатор может искажать межзубные и «тяжёлые» звуки (ث ذ ظ ص ض ط ق). Эталон — живой чтец: на странице каждой буквы есть пример из Корана в его исполнении. Сверяйте произношение с учителем.</div>
       <div class="card" style="padding:10px"><div id="syl"></div></div>`;
     const draw = () => {
       $('#syl').innerHTML = sylTable(L.map(l => l.id), groups.find(x => x[0] === g)[2]);
@@ -235,7 +236,7 @@ route(/^letter\/(\w+)$/, (root, id) => {
   const l = LBY[id]; if (!l) { location.hash = '#/alphabet'; return; }
   const f = forms(l), prev = L[l.i - 1], next = L[l.i + 1];
   const ex = WORDS[l.ex];
-  const nat = NATIVE[l.id];
+  const nat = (window.NATIVE_OK || []).includes(l.id) && NATIVE[l.id]; // только записи, подтверждённые проверкой
   const muq = MUQ.filter(m => m.ids.includes(l.id));
   root.innerHTML = `
     <div class="crumbs"><a href="#/alphabet">${ic('left')} Алфавит</a><span class="spacer"></span>
@@ -269,7 +270,7 @@ route(/^letter\/(\w+)$/, (root, id) => {
         <p class="small muted" style="text-align:center;margin:10px 0 0">Сура ${ex.vk.split(':')[0]}, аят ${ex.vk.split(':')[1]}</p></div>
     </div>
 
-    <div class="section card"><div class="card-h">${stk('speaker', 'md')}<div><h3>Все слоги с буквой ${l.name}</h3><p class="small muted">Короткие, с сукуном, долгие и с танвином.</p></div></div>
+    <div class="section card"><div class="card-h">${stk('speaker', 'md')}<div><h3>Все слоги с буквой ${l.name}</h3><p class="small muted">Короткие, с сукуном, долгие и с танвином. Синтезированный голос — ориентир; эталон — пример чтеца выше.</p></div></div>
       <div class="syll-wrap"><table class="syll"><tbody><tr>${window.VOWELS.map(v => `<td>${sylCell(l, v.key)}<div class="small muted" style="text-align:center;font-size:11px;margin-top:2px">${v.name}</div></td>`).join('')}</tr></tbody></table></div></div>
 
     <div class="section grid g2">
@@ -387,7 +388,7 @@ function letterQuiz(ids, n) {
   return Array.from({ length: n }, (_, k) => {
     const l = pick(pool); const others = sample(pool.filter(x => x !== l), 3);
     if (k % 2 === 0) return { q: 'Какую букву вы слышите?', audio: btn => Sound.play(URL.letter(l.id, 'a'), btn), o: shuffle([l, ...others]).map(x => ({ h: syl(x, 'a'), v: x.id, cls: 'ar-opt' })), a: l.id, explain: syl(l, 'a') + ' — ' + l.name };
-    return { q: 'Как называется эта буква?', prompt: '<div class="big-ar">' + l.c + '</div>', o: shuffle([l, ...others]).map(x => ({ h: x.name, v: x.id })), a: l.id, after: () => Sound.play(URL.letter(l.id, 'name')) };
+    return { q: 'Как называется эта буква?', prompt: '<div class="big-ar">' + l.c + '</div>', o: shuffle([l, ...others]).map(x => ({ h: x.name, v: x.id })), a: l.id, after: () => window.T.letterName(l.id) };
   });
 }
 window.T.letterQuiz = letterQuiz;
@@ -635,6 +636,7 @@ route(/^progress$/, root => {
         <div><div class="set-l">Голос для букв и слогов</div><div class="voice-pick">${VOICES.map(([k, n, d]) => `<button class="vpick ${S.voice === k ? 'on' : ''}" data-voice="${k}"><b>${n}</b><span>${d}</span></button>`).join('')}
           <button class="play" data-snd="ba_a" title="Послушать пример">${ic('play')}</button></div>
           <p class="small muted" style="margin:6px 0 0">Нейроголоса Microsoft (арабский, Саудовская Аравия). Эталон произношения — чтецы Корана.</p></div>
+        <div style="grid-column:1/-1"><div class="set-l">Фон приложения</div>${window.T.bgPicker()}<p class="small muted" style="margin:6px 0 0">Фото — Wikimedia Commons, свободные лицензии; авторы указаны в разделе «Ещё». Изображений пророков нет: в исламе их изображать запрещено.</p></div>
         <div><div class="set-l">Тема</div><div class="seg" id="theme">${[['auto', 'Авто'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(([k, n]) => `<button data-v="${k}" class="${S.theme === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
         <div><div class="set-l">Размер арабского текста: <b id="sc-v">${Math.round(S.scale * 100)}%</b></div><input type="range" id="sc" min="0.7" max="1.8" step="0.1" value="${S.scale}" style="width:100%;accent-color:var(--accent)"></div>
         <div><div class="set-l">Чтец по умолчанию</div><select id="rc" style="width:100%">${RECITERS.map(([k, n]) => `<option value="${k}" ${k === S.reciter ? 'selected' : ''}>${n}</option>`).join('')}</select></div>

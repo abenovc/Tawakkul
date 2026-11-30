@@ -130,7 +130,23 @@ function applyTheme() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.style.setProperty('--ar-scale', S.scale);
   const b = $('#theme-btn'); if (b) b.innerHTML = ic(dark ? 'sun' : 'moon');
+  /* фон: обычный, узор или фотография (assets/bg) */
+  const bg = S.bg || 'plain', root = document.documentElement;
+  root.dataset.bg = bg === 'plain' || bg === 'pattern' ? bg : 'photo';
+  let layer = document.getElementById('bg-layer');
+  if (!layer && document.body) { layer = document.createElement('div'); layer.id = 'bg-layer'; layer.innerHTML = '<i></i><b></b>'; document.body.prepend(layer); }
+  if (layer) layer.firstChild.style.backgroundImage = root.dataset.bg === 'photo' ? `url("assets/bg/${bg}.jpg")` : 'none';
 }
+/* выбор фона: общий компонент для настроек и страницы «Ещё» */
+function bgPicker() {
+  const items = [['plain', 'Обычный', ''], ['pattern', 'Узор', '']].concat((window.BACKGROUNDS || []).map(b => [b.id, b.title, `assets/bg/${b.id}-thumb.jpg`]));
+  return `<div class="bg-pick">${items.map(([id, n, img]) => `<button class="bgp ${(S.bg || 'plain') === id ? 'on' : ''} bgp-${id}" data-bg="${id}" title="${esc(n)}">${img ? `<img src="${img}" alt="" loading="lazy">` : '<span></span>'}<b>${esc(n)}</b></button>`).join('')}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-bg]'); if (!b) return;
+  S.bg = b.dataset.bg; saveS(); applyTheme();
+  $$('[data-bg]').forEach(x => x.classList.toggle('on', x.dataset.bg === S.bg));
+});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
 /* ---------- data indexes ---------- */
@@ -172,7 +188,9 @@ const Sound = {
     return new Promise(res => {
       const done = ok => { if (this.btn && my === this.seq) this.btn.classList.remove('playing'); res(ok && my === this.seq); };
       this.el.onended = () => done(true);
-      this.el.onerror = () => { if (opts.fallback) speak(opts.fallback).then(() => done(true)); else { toast('Не удалось загрузить аудио — проверьте интернет'); done(false); } };
+      this.el.onerror = () => {
+        if (opts.fallbackSrc && my === this.seq) { const fb = opts.fallbackSrc; opts.fallbackSrc = ''; this.el.src = fb; this.el.play().catch(() => done(false)); return; }
+        if (opts.fallback) speak(opts.fallback).then(() => done(true)); else { toast('Не удалось загрузить аудио — проверьте интернет'); done(false); } };
       this.el.play().catch(() => done(false));
     });
   },
@@ -275,10 +293,28 @@ function badges(l) {
     (!l.joins ? '<span class="badge">не соединяется слева</span>' : '') + '</div>';
 }
 
+/* сообщение об ошибке в озвучке — новое обращение в репозитории проекта (личные данные не передаются) */
+const reportUrl = what => 'https://github.com/abenovc/Tawakkul/issues/new?title=' + encodeURIComponent('Ошибка в звуке: ' + what.slice(0, 80)) +
+  '&body=' + encodeURIComponent('Страница: ' + location.hash + '\nЧто звучит неправильно: ' + what + '\nКак должно быть: ');
+
+/* ---------- название буквы: только проверенная запись (js/data/letter_names.js, проверка Whisper large-v3) ---------- */
+function letterName(id, btn) {
+  const src = (window.LETTER_NAMES || {})[id];
+  if (src) return Sound.play(src.startsWith('wbw:') ? URL.word(src.slice(4) + '.mp3') : src, btn);
+  toast('Для названия этой буквы нет проверенной записи — послушайте пример из Корана на странице буквы', 'warning');
+  return Promise.resolve(true);
+}
+
 /* ---------- global click delegation ---------- */
 document.addEventListener('click', async e => {
   const snd = e.target.closest('[data-snd]');
-  if (snd) { e.preventDefault(); e.stopPropagation(); const [id, k] = snd.dataset.snd.split('_'); const l = LBY[id]; Sound.play(URL.letter(id, k), snd, { fallback: k === 'name' ? l.ar : syl(l, k) }); touchDay(); return; }
+  if (snd) {
+    e.preventDefault(); e.stopPropagation(); const [id, k] = snd.dataset.snd.split('_'); const l = LBY[id];
+    // название буквы — запись живого носителя языка (Lingua Libre), синтезатор — запасной вариант
+    if (k === 'name') letterName(id, snd);
+    else Sound.play(URL.letter(id, k), snd, { fallback: k === 'name' ? l.ar : syl(l, k) });
+    touchDay(); return;
+  }
   const nat = e.target.closest('[data-native]');
   if (nat) { e.preventDefault(); e.stopPropagation(); Sound.play(URL.native(nat.dataset.native), nat); touchDay(); return; }
   const mq = e.target.closest('[data-muq]');
@@ -344,6 +380,7 @@ function runQuiz(root, questions, opts = {}) {
     if (!ok) b.classList.add('wrong');
     const fb = $('.quiz-fb', root);
     fb.innerHTML = '<span class="msg ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ic('check') + pick(['Верно!', 'Отлично!', 'Правильно!', 'Машааллах!']) : ic('x') + 'Не совсем.') + (q.explain ? ' <span class="muted" style="font-weight:600">' + q.explain + '</span>' : '') + '</span>' +
+      (q.audio ? '<a class="report" target="_blank" rel="noopener" href="' + reportUrl((q.report || q.explain || '').replace(/<[^>]+>/g, '')) + '">Ошибка в звуке?</a>' : '') +
       '<button class="btn sm" data-next>' + (i + 1 < total ? 'Дальше ' + ic('right') : 'Результат') + '</button>';
     if (q.after) q.after(ok);
     $('[data-next]', fb).onclick = next;
@@ -390,5 +427,7 @@ function boot() {
 
 window.T = { $, $$, esc, shuffle, pick, sample, plural, toArabicNum, store, S, P, saveS, saveP, addXP, touchDay, streak, toast, applyTheme, today, stk, ic, minutesToday, minutesOf, goalOf, goalPill, ringSvg, goalRing, updateChips,
   Q, ALL_SURAHS, WORDS, WORD_KEYS, LBY, RECITERS, URL, Sound, speak, strip, forms, syl, sylTr, hlWord, tjHtml, tjFix, tjLegend,
-  wordHtml, phraseHtml, sylCell, sylTable, badges, route, render, mountQuiz, boot, pad3, loadScript };
+  wordHtml, phraseHtml, sylCell, sylTable, badges, route, render, mountQuiz, boot, pad3, loadScript, bgPicker,
+  /* название буквы: живой носитель языка, иначе синтезатор */
+  letterName };
 })();

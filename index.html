@@ -21,7 +21,8 @@
   <script>
     // применяем тему до отрисовки, чтобы не было вспышки
     try { var s = JSON.parse(localStorage.getItem('tawakkul.settings') || localStorage.getItem('tartil.settings') || '{}'); var t = s.theme || 'auto';
-      document.documentElement.dataset.theme = (t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) ? 'dark' : 'light'; } catch (e) {}
+      document.documentElement.dataset.theme = (t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) ? 'dark' : 'light';
+      var bg = s.bg || 'plain'; document.documentElement.dataset.bg = bg === 'plain' || bg === 'pattern' ? bg : 'photo'; } catch (e) {}
   </script>
 </head>
 <body>
@@ -74,10 +75,14 @@
   <script src="js/data/quran.js"></script>
   <script src="js/data/letters.js"></script>
   <script src="js/data/native.js"></script>
+  <script src="js/data/letter_names.js"></script>
+  <script src="js/data/letter_words.js"></script>
   <script src="js/data/lessons.js"></script>
   <script src="js/data/tajweed.js"></script>
   <script src="js/data/alippe.js"></script>
   <script src="js/data/alippe_audio.js"></script>
+  <script src="js/data/alippe_reciter.js"></script>
+  <script src="js/data/alippe_unverified.js"></script>
   <script src="js/data/books.js"></script>
   <script src="js/data/surahs.js"></script>
   <script src="js/data/pages.js"></script>
@@ -85,6 +90,7 @@
   <script src="js/data/hadith.js"></script>
   <script src="js/data/asma.js"></script>
   <script src="js/data/cities.js"></script>
+  <script src="js/data/backgrounds.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/translit.js"></script>
   <script src="js/core.js"></script>

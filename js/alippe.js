@@ -16,12 +16,20 @@ const tr = t => window.arTr ? window.arTr(t) : '';
 const plain = t => t.replace(/ۜ/g, '');
 
 /* ---------- звук ---------- */
+const REC = window.ALIPPE_RECITER || {};
+/* слово из Корана — голос чтеца (Quran.com), иначе — синтезатор; без интернета — запасной вариант */
+const UNVER = new Set(window.ALIPPE_UNVERIFIED || []);
+/* озвучка не проигрывается, если её нельзя считать надёжным образцом:
+   неподтверждённые проверкой записи синтезатора и синтез речи браузера (он часто ошибается в огласовках) */
+const noAudio = t => !REC[t] && (UNVER.has(t) || !AUD[t]);
 function say(text, btn, rate) {
   touchDay();
-  const f = AUD[text];
-  if (f) return Sound.play('audio/alippe/' + f, btn, { fallback: plain(text), rate });
-  Sound.stop(); if (btn) btn.classList.add('playing');
-  return speak(plain(text)).then(() => { if (btn) btn.classList.remove('playing'); return true; });
+  const r = REC[text], f = AUD[text], trusted = f && !UNVER.has(text);
+  if (r) return Sound.play(URL.word(r + '.mp3'), btn, { rate, fallbackSrc: trusted ? 'audio/alippe/' + f : '' });
+  if (trusted) return Sound.play('audio/alippe/' + f, btn, { rate });
+  Sound.stop();
+  toast('Для этого слога нет проверенной записи. Прочитайте по правилу урока и сверьтесь с учителем', 'warning');
+  return Promise.resolve(true);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-say]'); if (!b) return;
@@ -42,7 +50,7 @@ function groupsBlock(b) {
   return `<div class="mgroups">${b.items.map(g => `<div class="mgroup"><div class="mg-l">${g.ar.split(' ').map(c => CHAR[c] ? `<button data-snd="${CHAR[c].id}_a" title="${esc(CHAR[c].name)}">${c}</button>` : `<span>${c}</span>`).join('')}</div><p>${g.h}</p></div>`).join('')}</div>`;
 }
 function drillCell(t, o = {}) {
-  return `<button class="dcell ${o.show ? 'seen' : ''}" data-say="${esc(t)}"><span class="da">${esc(t)}</span><span class="dt">${esc(tr(t))}</span></button>`;
+  return `<button class="dcell ${o.show ? 'seen' : ''} ${REC[t] ? 'rec' : noAudio(t) ? 'mute' : ''}" data-say="${esc(t)}" title="${REC[t] ? 'Голос чтеца Корана' : noAudio(t) ? 'Нет проверенной записи — сверьтесь с учителем' : 'Синтезированный голос'}"><span class="da">${esc(t)}</span><span class="dt">${esc(tr(t))}</span></button>`;
 }
 const size = b => { if (b.wide) return 'wide'; const ph = b.items.filter(x => x.includes(' ')); if (!ph.length) return ''; return ph.reduce((n, x) => n + x.length, 0) / ph.length > 16 ? 'wide' : 'mid'; };
 function drillBlock(b) {
@@ -50,14 +58,17 @@ function drillBlock(b) {
     <div class="drill-bar"><button class="btn sm ghost" data-all>${ic('play')} Прочитать все</button>
       ${b.show ? '' : `<label class="toggle"><input type="checkbox" data-show> Показать транскрипцию</label>`}
       <span class="spacer"></span><span class="small muted">${b.items.length} ${plural(b.items.length, 'слово', 'слова', 'слов')}</span></div>
-    <div class="drill ${size(b)}">${b.items.map(t => drillCell(t, b)).join('')}</div></div>`);
+    <div class="drill ${size(b)}">${b.items.map(t => drillCell(t, b)).join('')}</div>
+    <div class="drill-legend">${b.items.some(t => REC[t]) ? '<span><i class="l-rec"></i>голос чтеца Корана</span>' : ''}${b.items.some(t => !REC[t] && !noAudio(t)) ? '<span>без точки — синтезированный голос (ориентир)</span>' : ''}${b.items.some(noAudio) ? '<span><i class="l-mute"></i>нет проверенной записи — сверьтесь с учителем</span>' : ''}</div></div>`);
   let tk = 0;
   $('[data-all]', box).onclick = async e => {
     const my = ++tk, btn = e.currentTarget;
     if (btn.classList.contains('on')) { btn.classList.remove('on'); btn.innerHTML = ic('play') + ' Прочитать все'; Sound.stop(); return; }
     btn.classList.add('on'); btn.innerHTML = ic('stop') + ' Остановить';
     for (const c of $$('.dcell', box)) {
-      c.classList.add('seen'); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      c.classList.add('seen');
+      if (noAudio(c.dataset.say)) continue; // без проверенной записи — пропускаем
+      c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       const ok = await say(c.dataset.say, c); if (!ok || my !== tk || !btn.classList.contains('on')) break;
       await new Promise(r => setTimeout(r, 350));
     }
@@ -83,7 +94,8 @@ function drillQuiz(b) {
   const box = el('<div><h3 style="margin-top:10px">Проверьте себя</h3><div class="qbox"></div></div>');
   const make = () => sample(b.items, Math.min(6, b.items.length)).map((t, k) => {
     const others = sample(b.items.filter(x => x !== t && tr(x) !== tr(t)), 3);
-    if (k % 2 === 0) return { q: 'Как читается это слово?', prompt: `<div class="big-q">${esc(t)}</div>`, o: shuffle([t, ...others]).map(x => ({ h: `<span class="tr-opt">${esc(tr(x))}</span>`, v: x })), a: t, after: () => say(t) };
+    // вопрос «на слух» — только для слов с проверенной записью
+    if (k % 2 === 0 || noAudio(t)) return { q: 'Как читается это слово?', prompt: `<div class="big-q">${esc(t)}</div>`, o: shuffle([t, ...others]).map(x => ({ h: `<span class="tr-opt">${esc(tr(x))}</span>`, v: x })), a: t, after: () => { if (!noAudio(t)) say(t); } };
     return { q: 'Какое слово прозвучало?', audio: btn => say(t, btn), o: shuffle([t, ...others]).map(x => ({ h: esc(x), v: x, cls: 'q-opt' })), a: t, explain: tr(t) };
   });
   mountQuiz($('.qbox', box), make(), { mini: true, xpPer: 1, regen: make });

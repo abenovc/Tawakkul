@@ -8,10 +8,13 @@ def _old(u):
 def clean_tr(t):
     t = re.sub(r'<sup.*?</sup>', '', t); return re.sub(r'<[^>]+>', '', t).strip()
 def words(v):
+    # ВАЖНО: audio_url из API сдвинут в аятах со знаками остановки (ۖ ۚ считаются там отдельными словами),
+    # а файлы на audio.qurancdn.com пронумерованы по позиции слова. Поэтому имя файла строим по позиции.
     res=[]
+    sn, an = map(int, v['verse_key'].split(':'))
     for w in v['words']:
         if w['char_type_name']!='word': continue
-        res.append({'t':w['text_uthmani'],'tj':w['text_uthmani_tajweed'],'tr':w['transliteration']['text'],'en':w['translation']['text'],'a':w['audio_url']})
+        res.append({'t':w['text_uthmani'],'tj':w['text_uthmani_tajweed'],'tr':w['transliteration']['text'],'en':w['translation']['text'],'a':f"{sn:03d}_{an:03d}_{len(res)+1:03d}.mp3"})
     return res
 surahs=[1,103,104,105,106,107,108,109,110,111,112,113,114]
 data={'surahs':[], 'extra':[]}

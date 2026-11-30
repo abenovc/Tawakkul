@@ -30,7 +30,7 @@ function build() {
   WORD_KEYS.forEach(k => {
     const w = WORDS[k]; if (seen.has(w.t)) return; seen.add(w.t);
     const s = ALL_SURAHS.find(x => x.verses.some(v => v.k === w.vk));
-    add('Слово', w.tr + ' — ' + w.ru, w.vk + ' · ' + (s ? s.name : ''), '#/read/' + sidOf(s) + '/' + w.vk.split(':')[1], w.t, 'q:' + w.t);
+    add('Слово', window.arTr(w.t) + ' — ' + w.ru, w.vk + ' · ' + (s ? s.name : ''), '#/read/' + sidOf(s) + '/' + w.vk.split(':')[1], w.t, 'q:' + w.t);
   });
   return I;
 }

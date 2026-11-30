@@ -72,6 +72,7 @@ def main():
             juz.setdefault(r[5], [c['id'], i + 1])
     with open(os.path.join(ROOT, 'js', 'data', 'surahs.js'), 'a', encoding='utf-8') as f:
         f.write('window.JUZ=' + json.dumps([juz[k] for k in sorted(juz)], separators=(',', ':')) + ';\n')
+    subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'apply_ru_names.py')], check=True)  # русские названия сур
     print('ok')
 
 
