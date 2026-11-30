@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tawakkul — учимся читать Коран</title>
+  <meta name="description" content="Tawakkul: уроки чтения Корана для начинающих по учебнику «Құран әліппесі» — арабский алфавит, огласовки, таджвид, звучание всех букв и слогов, живые голоса и примеры известных чтецов.">
+  <meta name="theme-color" content="#0e6b55">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg transform='translate(32 32)'%3E%3Crect x='-21' y='-21' width='42' height='42' rx='7' fill='%230e6b55'/%3E%3Crect x='-21' y='-21' width='42' height='42' rx='7' fill='%230e6b55' transform='rotate(45)'/%3E%3Ccircle r='13' fill='none' stroke='%23e9c77b' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/app/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tawakkul">
+  <link rel="preload" href="assets/fonts/Kitab-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    // применяем тему до отрисовки, чтобы не было вспышки
+    try { var s = JSON.parse(localStorage.getItem('tawakkul.settings') || localStorage.getItem('tartil.settings') || '{}'); var t = s.theme || 'auto';
+      document.documentElement.dataset.theme = (t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) ? 'dark' : 'light'; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="logo" href="#/" aria-label="Tawakkul — на главную">
+        <span class="logo-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(24 24)"><rect x="-16" y="-16" width="32" height="32" rx="5"/><rect x="-16" y="-16" width="32" height="32" rx="5" transform="rotate(45)"/><circle r="11.5" class="ring-g"/></g></svg><span class="lm-ar">ت</span></span>
+        <span class="logo-text">Tawakkul<small>учимся читать Коран</small></span>
+      </a>
+      <nav class="nav">
+        <a href="#/" data-r="home"><span class="nav-stk" data-ic="home"></span>Главная</a>
+        <a href="#/lessons" data-r="lessons"><span class="nav-stk" data-ic="cap"></span>Уроки</a>
+        <a href="#/quran" data-r="quran"><span class="nav-stk" data-ic="quran"></span>Коран</a>
+        <a href="#/namaz" data-r="namaz"><span class="nav-stk" data-ic="mosque"></span>Намаз</a>
+        <a href="#/zikr" data-r="zikr"><span class="nav-stk" data-ic="zikr"></span>Зикр</a>
+        <a href="#/hadith" data-r="hadith"><span class="nav-stk" data-ic="quote"></span>Хадисы</a>
+        <a href="#/books" data-r="books"><span class="nav-stk" data-ic="library"></span>Книги</a>
+        <a href="#/more" data-r="more"><span class="nav-stk" data-ic="juz"></span>Ещё</a>
+      </nav>
+      <div class="top-right">
+        <button class="search-btn" id="search-btn" title="Поиск (⌘K)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Поиск</span><span class="kbd">⌘K</span></button>
+        <a class="chip streak hide-sm" id="streak-chip" href="#/progress" title="Дней подряд и цель дня">0</a>
+        <a class="chip gold" id="xp-chip" href="#/progress" title="Опыт — открыть прогресс">0</a>
+        <button class="icon-btn" id="theme-btn" title="Сменить тему"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <footer class="footer">
+    <div class="foot-in">
+      <div class="foot-brand"><span class="logo-text">Tawakkul</span><span class="ar foot-ar">وَمَن يَتَوَكَّلْ عَلَى ٱللَّهِ فَهُوَ حَسْبُهُۥٓ</span><span class="small">«Кто уповает на Аллаха, тому Его достаточно» (65:3)</span></div>
+      <div class="foot-credits">
+        Тексты Корана и пословное аудио — <a href="https://quran.com" target="_blank" rel="noopener">Quran.com</a>, аудио аятов — <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah.com</a>, перевод смыслов — Э. Кулиев.<br>
+        Голоса букв — нейроголоса Microsoft; живые записи — <a href="https://lingualibre.org" target="_blank" rel="noopener">Lingua Libre</a> (CC BY-SA). Шрифты Корана — <a href="https://github.com/nuqayah/kitab-font" target="_blank" rel="noopener">Kitab</a> и <a href="https://github.com/DigitalKhatt/oldmadinafont" target="_blank" rel="noopener">DigitalKhatt Old Madina</a> (OFL), иконки — <a href="https://tabler.io/icons" target="_blank" rel="noopener">Tabler Icons</a> (MIT).<br>
+        Эталон произношения — живые чтецы в примерах. Проверяйте своё чтение у знающего учителя.
+      </div>
+    </div>
+  </footer>
+
+  <nav class="bottomnav">
+    <a href="#/" data-r="home"><span class="nav-stk" data-ic="home"></span>Главная</a>
+    <a href="#/quran" data-r="quran"><span class="nav-stk" data-ic="quran"></span>Коран</a>
+    <a href="#/namaz" data-r="namaz"><span class="nav-stk" data-ic="mosque"></span>Намаз</a>
+    <a href="#/zikr" data-r="zikr"><span class="nav-stk" data-ic="zikr"></span>Зикр</a>
+    <a href="#/more" data-r="more"><span class="nav-stk" data-ic="juz"></span>Ещё</a>
+  </nav>
+
+  <script src="js/data/quran.js"></script>
+  <script src="js/data/letters.js"></script>
+  <script src="js/data/native.js"></script>
+  <script src="js/data/lessons.js"></script>
+  <script src="js/data/tajweed.js"></script>
+  <script src="js/data/alippe.js"></script>
+  <script src="js/data/alippe_audio.js"></script>
+  <script src="js/data/books.js"></script>
+  <script src="js/data/surahs.js"></script>
+  <script src="js/data/pages.js"></script>
+  <script src="js/data/azkar.js"></script>
+  <script src="js/data/hadith.js"></script>
+  <script src="js/data/asma.js"></script>
+  <script src="js/data/cities.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/translit.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/practice.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/alippe.js"></script>
+  <script src="js/quran.js"></script>
+  <script src="js/zikr.js"></script>
+  <script src="js/hadith.js"></script>
+  <script src="js/prayer.js"></script>
+  <script src="js/extra.js"></script>
+  <script src="js/hifz.js"></script>
+  <script>
+    // приложение: работа без интернета и автообновление — новая версия подхватывается при следующем открытии
+    if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+      const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
+      navigator.serviceWorker.register('sw.js').then(r => r.update());
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
+    }
+  </script>
+  <script>T.boot(); document.getElementById('search-btn').onclick = () => T.openSearch();</script>
+</body>
+</html>
