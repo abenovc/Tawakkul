@@ -33,22 +33,27 @@ route(/^zikr(?:\/(morning|evening))?$/, (root, w) => {
   const L = listFor(part), c = counts(part);
   const [title, when, icon] = PARTS[part];
   root.innerHTML = `
-    <div class="page-head"><div class="ph-text"><div class="eyebrow">Зикр</div><h1>${title}</h1><p>${when} Нажимайте на кнопку счёта после каждого повторения — когда число набрано, зикр отмечается выполненным.</p></div><div class="ph-art">${stk(icon, 'sticker xl')}</div></div>
+    <div class="page-head zhead"><div class="ph-text"><div class="eyebrow">Зикр</div><h1>${title}</h1><p>${when} Листайте карточки и нажимайте большую кнопку после каждого повторения (или пробел). Когда число набрано, открывается следующий зикр.</p></div><div class="ph-art">${stk(icon, 'sticker xl')}</div></div>
     <div class="z-bar">${tabs(part)}<span class="spacer"></span>
+      <div class="seg sm-seg" id="z-view"><button data-v="cards" class="${S.zview !== 'list' ? 'on' : ''}">Карточки</button><button data-v="list" class="${S.zview === 'list' ? 'on' : ''}">Список</button></div>
       <label class="toggle"><input type="checkbox" id="z-tl" ${S.ztl ? 'checked' : ''}> Транскрипция</label>
       <label class="toggle"><input type="checkbox" id="z-ru" ${S.zru ? 'checked' : ''}> Перевод</label></div>
-    <div class="z-progress card"><div class="zp-ring" id="zp-ring"></div><div><b id="zp-t"></b><div class="bar" style="margin-top:8px"><i id="zp-bar"></i></div></div>
+    <div class="z-progress card zprog"><div class="zp-ring" id="zp-ring"></div><div><b id="zp-t"></b><div class="bar" style="margin-top:8px"><i id="zp-bar"></i></div></div>
       <button class="btn sm ghost" id="z-reset">Начать заново</button></div>
-    <div class="z-list ${S.ztl ? '' : 'no-tl'} ${S.zru ? '' : 'no-ru'}" id="z-list">${L.map((z, i) => `
+    <div class="z-nav" id="z-nav"><button class="icon-btn" id="z-prev" aria-label="Предыдущий">${ic('left')}</button><span id="z-pos"></span><button class="icon-btn" id="z-next" aria-label="Следующий">${ic('right')}</button></div>
+    <div class="z-list ${S.zview !== 'list' ? 'cards' : ''} ${S.ztl ? '' : 'no-tl'} ${S.zru ? '' : 'no-ru'}" id="z-list">${L.map((z, i) => `
       <article class="zk ${(c[z.id] || 0) >= z.n ? 'done' : ''}" data-id="${z.id}" id="z-${z.id}">
         <div class="zk-h"><span class="zk-i">${i + 1}</span><b>${esc(z.title)}</b><span class="spacer"></span><span class="pill gold">${z.n} ${plural(z.n, 'раз', 'раза', 'раз')}</span></div>
+        <div class="zk-body">
         <div class="zk-ar" lang="ar">${esc(arOf(z))}</div>
         <div class="zk-tl">${esc(tr(arOf(z)))}</div>
         <p class="zk-ru">${esc(z.ru)}</p>
         ${z.fadl ? `<p class="zk-fadl">${stk('sparkles', 'xs')} ${esc(z.fadl)}</p>` : ''}
-        <div class="zk-f"><span class="small muted">${esc(z.src)}</span><span class="spacer"></span>
-          <button class="icon-btn zk-undo" title="Отменить одно нажатие">−1</button>
-          <button class="zk-tap" title="Нажмите после каждого повторения"><span class="zk-ring">${ringSvg((c[z.id] || 0) / z.n, 'zring')}</span><span class="zk-n"><b>${Math.min(c[z.id] || 0, z.n)}</b>/${z.n}</span></button></div>
+        <div class="zk-src small muted">${esc(z.src)}</div>
+        </div>
+        <div class="zk-f">
+          <button class="zk-undo" title="Отменить одно нажатие" aria-label="Отменить одно нажатие">−1</button>
+          <button class="zk-tap" title="Нажмите после каждого повторения"><span class="zk-ring">${ringSvg((c[z.id] || 0) / z.n, 'zring')}</span><span class="zk-n"><b>${Math.min(c[z.id] || 0, z.n)}</b><small>из ${z.n}</small></span><span class="zk-hint">${(c[z.id] || 0) >= z.n ? 'Готово ✓' : 'Нажимайте после каждого повторения'}</span></button></div>
       </article>`).join('')}</div>
     <div class="card z-done-card" id="z-fin" hidden>${stk('trophy', 'sticker lg pop')}<h3>${title} прочитаны. Машааллах!</h3><p class="muted">Пусть Аллах примет. ${part === 'm' ? 'Вечерние азкары — после аср.' : 'Утренние азкары — после фаджр.'}</p>
       <a class="btn" href="#/zikr/tasbih">${stk('tap', 'xs')} Открыть тасбих</a></div>`;
@@ -71,11 +76,14 @@ route(/^zikr(?:\/(morning|evening))?$/, (root, w) => {
     c[z.id] = v; prune(); saveP();
     card.querySelector('.zk-ring').innerHTML = ringSvg(v / z.n, 'zring');
     card.querySelector('.zk-n b').textContent = Math.min(v, z.n);
+    card.querySelector('.zk-hint').textContent = v >= z.n ? 'Готово ✓' : 'Нажимайте после каждого повторения';
+    const tb = card.querySelector('.zk-tap'); tb.classList.remove('bump'); void tb.offsetWidth; tb.classList.add('bump');
     const was = card.classList.contains('done');
     card.classList.toggle('done', v >= z.n);
     if (v >= z.n && !was) {
       buzz([30, 40, 30]); addXP(1);
-      const nx = card.nextElementSibling; if (nx && !nx.classList.contains('done')) setTimeout(() => nx.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350);
+      const nx = card.nextElementSibling;
+      if (nx && !nx.classList.contains('done')) setTimeout(() => { if (cardsMode()) goCard(idx(card) + 1); else nx.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 450);
       if (doneOf(part) === L.length) { addXP(10); toast(title + ' прочитаны! +10 опыта', 'trophy'); }
     }
     upd();
@@ -83,7 +91,41 @@ route(/^zikr(?:\/(morning|evening))?$/, (root, w) => {
   $('#z-reset').onclick = () => { if (!confirm('Сбросить счёт азкаров за сегодня?')) return; P.azkar[dayKey(part)] = {}; saveP(); window.T.render(); };
   $('#z-tl').onchange = e => { S.ztl = e.target.checked; saveS(); $('#z-list').classList.toggle('no-tl', !S.ztl); };
   $('#z-ru').onchange = e => { S.zru = e.target.checked; saveS(); $('#z-list').classList.toggle('no-ru', !S.zru); };
-  const first = $('.zk:not(.done)'); if (first && doneOf(part) > 0) setTimeout(() => first.scrollIntoView({ block: 'center' }), 80);
+  /* карточки: горизонтальная лента, по одному зикру; свайп, стрелки, клавиши ← → и пробел */
+  const list = $('#z-list'), cards = () => $$('.zk', list);
+  const cardsMode = () => list.classList.contains('cards');
+  const idx = el => cards().indexOf(el);
+  const cur = () => Math.round(list.scrollLeft / Math.max(1, list.clientWidth));
+  const pos = () => { $('#z-pos').textContent = (cur() + 1) + ' из ' + L.length; $('#z-nav').hidden = !cardsMode(); };
+  function goCard(k, smooth = true) { k = Math.max(0, Math.min(L.length - 1, k)); list.scrollTo({ left: k * list.clientWidth, behavior: smooth ? 'smooth' : 'instant' }); setTimeout(pos, smooth ? 400 : 0); }
+  list.addEventListener('scroll', () => { clearTimeout(list._t); list._t = setTimeout(pos, 80); }, { passive: true });
+  $('#z-prev').onclick = () => goCard(cur() - 1); $('#z-next').onclick = () => goCard(cur() + 1);
+  $$('#z-view button').forEach(b => b.onclick = () => { S.zview = b.dataset.v; saveS(); window.T.render(); });
+  const onKey = e => {
+    if (!document.body.contains(list)) { removeEventListener('keydown', onKey); return; }
+    if (!cardsMode() || /INPUT|SELECT/.test(document.activeElement.tagName)) return;
+    if (e.key === 'ArrowRight') goCard(cur() + 1);
+    if (e.key === 'ArrowLeft') goCard(cur() - 1);
+    if (e.key === ' ') { e.preventDefault(); cards()[cur()].querySelector('.zk-tap').click(); }
+  };
+  addEventListener('keydown', onKey);
+  const first = $('.zk:not(.done)');
+  /* высота карточки — по экрану: между шапкой и нижним меню видны стрелки, текст и большая кнопка */
+  const fit = () => {
+    if (!document.body.contains(list) || !cardsMode()) return;
+    const top = (document.querySelector('.topbar') || {}).offsetHeight || 0;
+    const bottom = innerWidth <= 960 ? ((document.querySelector('.bottomnav') || {}).offsetHeight || 0) : 0;
+    const navH = $('#z-nav').offsetHeight + 8;
+    const h = Math.max(360, Math.min(760, innerHeight - top - bottom - navH - 20));
+    cards().forEach(c => { c.style.height = h + 'px'; });
+  };
+  fit(); addEventListener('resize', fit);
+  if (cardsMode()) setTimeout(() => {
+    goCard(first ? idx(first) : 0, false);
+    if (innerWidth <= 960) { const t = $('#z-nav').getBoundingClientRect().top + scrollY - ((document.querySelector('.topbar') || {}).offsetHeight || 0) - 6; window.scrollTo({ top: t, behavior: 'instant' }); }
+  }, 60);
+  else if (first && doneOf(part) > 0) setTimeout(() => first.scrollIntoView({ block: 'center' }), 80);
+  pos();
 });
 
 /* ================= тасбих ================= */

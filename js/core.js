@@ -135,17 +135,22 @@ function applyTheme() {
   root.dataset.bg = bg === 'plain' || bg === 'pattern' ? bg : 'photo';
   let layer = document.getElementById('bg-layer');
   if (!layer && document.body) { layer = document.createElement('div'); layer.id = 'bg-layer'; layer.innerHTML = '<i></i><b></b>'; document.body.prepend(layer); }
-  if (layer) layer.firstChild.style.backgroundImage = root.dataset.bg === 'photo' ? `url("assets/bg/${bg}.jpg")` : 'none';
+  const bgi = (window.BACKGROUNDS || []).find(x => x.id === bg);
+  if (layer) layer.firstChild.style.backgroundImage = root.dataset.bg === 'photo' ? `url("assets/bg/${bg}.${bgi && bgi.art ? 'svg' : 'jpg'}")` : 'none';
+  root.classList.toggle('bg-art', !!(bgi && bgi.art));
 }
 /* выбор фона: общий компонент для настроек и страницы «Ещё» */
 function bgPicker() {
-  const items = [['plain', 'Обычный', ''], ['pattern', 'Узор', '']].concat((window.BACKGROUNDS || []).map(b => [b.id, b.title, `assets/bg/${b.id}-thumb.jpg`]));
-  return `<div class="bg-pick">${items.map(([id, n, img]) => `<button class="bgp ${(S.bg || 'plain') === id ? 'on' : ''} bgp-${id}" data-bg="${id}" title="${esc(n)}">${img ? `<img src="${img}" alt="" loading="lazy">` : '<span></span>'}<b>${esc(n)}</b></button>`).join('')}</div>`;
+  const B = window.BACKGROUNDS || [];
+  const cell = ([id, n, img]) => `<button class="bgp ${(S.bg || 'plain') === id ? 'on' : ''} bgp-${id}" data-bg="${id}" title="${esc(n)}">${img ? `<img src="${img}" alt="" loading="lazy">` : '<span></span>'}<b>${esc(n)}</b></button>`;
+  return `<div class="set-l" style="margin-top:4px">Обычные</div><div class="bg-pick">${[['plain', 'Обычный', ''], ['pattern', 'Узор', '']].map(cell).join('')}</div>
+    <div class="set-l" style="margin-top:12px">Рисованные</div><div class="bg-pick">${B.filter(b => b.art).map(b => cell([b.id, b.title, `assets/bg/${b.id}-thumb.jpg`])).join('')}</div>
+    <div class="set-l" style="margin-top:12px">Фотографии</div><div class="bg-pick">${B.filter(b => !b.art).map(b => cell([b.id, b.title, `assets/bg/${b.id}-thumb.jpg`])).join('')}</div>`;
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-bg]'); if (!b) return;
+  const b = e.target.closest('button.bgp[data-bg]'); if (!b) return; // только кнопки выбора (у <html> тоже есть data-bg)
   S.bg = b.dataset.bg; saveS(); applyTheme();
-  $$('[data-bg]').forEach(x => x.classList.toggle('on', x.dataset.bg === S.bg));
+  $$('button.bgp[data-bg]').forEach(x => x.classList.toggle('on', x.dataset.bg === S.bg));
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
@@ -346,13 +351,44 @@ function render() {
       const top = hash.split('/')[0] || 'home';
       const sect = { letter: 'lessons', alphabet: 'lessons', tajweed: 'lessons', lesson: 'lessons', alippe: 'lessons', book: 'books', read: 'quran', mushaf: 'quran', hifz: 'quran', names: 'more', calendar: 'more', achievements: 'more', practice: 'more', progress: 'more', hadith: window.innerWidth < 960 ? 'more' : 'hadith', books: window.innerWidth < 960 ? 'more' : 'books' }[top] || top;
       $$('.nav a, .bottomnav a').forEach(a => a.classList.toggle('active', a.dataset.r === sect));
-      window.scrollTo(0, 0);
+      restoreScroll();
       return;
     }
   }
   location.hash = '#/';
 }
-window.addEventListener('hashchange', render);
+/* Возврат «назад» — на то же место страницы.
+   Свой стек переходов: если новый адрес совпадает с предыдущим в стеке — это шаг назад, и прокрутка восстанавливается
+   (несколько попыток, пока догружаются суры, страницы мусхафа и т. п.). Переход вперёд — страница открывается сверху. */
+const navKey = 'tawakkul.nav';
+const navLoad = () => { try { return JSON.parse(sessionStorage.getItem(navKey)) || { stack: [], pos: {} }; } catch (e) { return { stack: [], pos: {} }; } };
+const navSave = n => { try { sessionStorage.setItem(navKey, JSON.stringify(n)); } catch (e) {} };
+let navBack = false;
+try { history.scrollRestoration = 'manual'; } catch (e) {}
+const curPos = {};
+let posHash = location.hash || '#/', restoring = false;
+addEventListener('scroll', () => { if (!restoring && (location.hash || '#/') === posHash) curPos[posHash] = window.scrollY; }, { passive: true });
+window.addEventListener('hashchange', e => {
+  const i = e.oldURL.indexOf('#'), n = navLoad(), from = i >= 0 ? e.oldURL.slice(i) : '#/', to = location.hash || '#/';
+  n.pos[from] = window.scrollY || curPos[from] || 0; // страница ещё старая — берём её прокрутку
+  posHash = to; restoring = true;
+  if (n.stack.length) n.stack[n.stack.length - 1] = from; else n.stack.push(from);
+  navBack = n.stack.length > 1 && n.stack[n.stack.length - 2] === to;
+  if (navBack) n.stack.pop(); else { n.stack.push(to); if (n.stack.length > 60) n.stack.shift(); }
+  const keys = Object.keys(n.pos); if (keys.length > 80) delete n.pos[keys[0]];
+  navSave(n);
+  render();
+});
+function restoreScroll() {
+  const y = navBack ? navLoad().pos[location.hash || '#/'] || 0 : 0;
+  navBack = false; posHash = location.hash || '#/';
+  setTimeout(() => { restoring = false; }, y ? 2200 : 50);
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (!y) return;
+  let tries = 0;
+  const go = () => { window.scrollTo({ top: y, behavior: 'instant' }); if (Math.abs(window.scrollY - y) > 4 && ++tries < 25) setTimeout(go, 80); };
+  setTimeout(go, 0);
+}
 
 /* ---------- quiz engine ---------- */
 /* q: {q, prompt(html), audio(fn), o:[{h, v, cls}], a: value, explain} */
