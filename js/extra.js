@@ -112,7 +112,7 @@ route(/^calendar(?:\/(-?\d+))?$/, (root, off = 0) => {
         ${off ? `<div style="text-align:center;margin-top:10px"><a href="#/calendar" class="btn sm ghost">К текущему месяцу</a></div>` : ''}
       </div>
       <div class="card"><div class="card-h">${stk('calendar', 'md')}<div><h3>Ближайшие даты</h3><p class="small muted">По календарю Умм аль-Кура.</p></div></div>
-        <div class="ev-list">${upcoming.map(([x, h, e]) => { const dd = Math.round((x - t) / 864e5); return `<div class="ev"><div class="ev-d"><b>${x.getDate()}</b><small>${x.toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '')}</small></div>
+        <div class="ev-list">${upcoming.map(([x, h, e]) => { const dd = Math.round((x - t) / 864e5); return `<div class="ev-item"><div class="ev-d"><b>${x.getDate()}</b><small>${x.toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '')}</small></div>
           <div><b>${e[2]}</b><span class="small muted">${h.d} ${HM[h.m - 1]} ${h.y} · ${dd === 0 ? 'сегодня' : dd === 1 ? 'завтра' : 'через ' + dd + ' ' + plural(dd, 'день', 'дня', 'дней')}</span><p class="small">${e[3]}</p></div></div>`; }).join('')}</div></div>
     </div>`;
 });

@@ -47,7 +47,7 @@ function search(q) {
   const n = norm(q), a = strip(q.trim());
   if (!n && !a) return [];
   const pg = window.T.pageNum ? window.T.pageNum(q) : 0;
-  if (pg) { const [s0, a0] = window.PAGES[pg - 1]; return [{ type: 'Мусхаф', t: 'Страница ' + pg, sub: window.SURAHS[s0 - 1].name + ', аят ' + a0, h: '#/mushaf/' + pg, icon: 'stk:quran' }]; }
+  if (pg) { const [s0, a0] = window.PAGES[pg - 1]; return [{ type: 'Мусхаф', t: 'Страница ' + pg, sub: window.SURAHS[s0 - 1].name + ', аят ' + a0, h: '#/mushaf/' + pg, icon: 'stk:quran' }, { type: 'Текст', t: 'Страница ' + pg + ' с переводом', sub: window.SURAHS[s0 - 1].name + ', аят ' + a0, h: '#/qpage/' + pg, icon: 'stk:book' }]; }
   const words = n.split(' ').filter(Boolean);
   const isAr = /[؀-ۿ]/.test(q);
   const res = [];

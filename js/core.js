@@ -348,9 +348,9 @@ function render() {
       main.innerHTML = ''; main.className = 'fade-in';
       void main.offsetWidth;
       fn(main, ...m.slice(1));
-      const top = hash.split('/')[0] || 'home';
-      const sect = { letter: 'lessons', alphabet: 'lessons', tajweed: 'lessons', lesson: 'lessons', alippe: 'lessons', book: 'books', read: 'quran', mushaf: 'quran', hifz: 'quran', names: 'more', calendar: 'more', achievements: 'more', practice: 'more', progress: 'more', hadith: window.innerWidth < 960 ? 'more' : 'hadith', books: window.innerWidth < 960 ? 'more' : 'books' }[top] || top;
+      const sect = sectOf(location.hash);
       $$('.nav a, .bottomnav a').forEach(a => a.classList.toggle('active', a.dataset.r === sect));
+      const n = navLoad(); n.last = n.last || {}; n.last[sect] = location.hash || '#/'; navSave(n);
       restoreScroll();
       return;
     }
@@ -360,6 +360,25 @@ function render() {
 /* Возврат «назад» — на то же место страницы.
    Свой стек переходов: если новый адрес совпадает с предыдущим в стеке — это шаг назад, и прокрутка восстанавливается
    (несколько попыток, пока догружаются суры, страницы мусхафа и т. п.). Переход вперёд — страница открывается сверху. */
+/* раздел меню, к которому относится адрес */
+function sectOf(h) {
+  const top = (h || '').replace(/^#\/?/, '').split('/')[0] || 'home', narrow = window.innerWidth < 960;
+  return { letter: 'lessons', alphabet: 'lessons', tajweed: 'lessons', lesson: 'lessons', alippe: 'lessons', book: narrow ? 'more' : 'books', read: 'quran', mushaf: 'quran', qpage: 'quran', hifz: 'quran',
+    names: 'more', calendar: 'more', achievements: 'more', practice: 'more', progress: 'more', hadith: narrow ? 'more' : 'hadith', books: narrow ? 'more' : 'books' }[top] || top;
+}
+/* Разделы меню запоминают, где вы были: вернулись в раздел — та же страница на том же месте.
+   Повторное нажатие на раздел, в котором вы уже находитесь, ведёт в его начало. */
+let restoreNext = false;
+document.addEventListener('click', e => {
+  const a = e.target.closest('.nav a[data-r], .bottomnav a[data-r]'); if (!a || e.metaKey || e.ctrlKey) return;
+  const target = a.dataset.r, here = sectOf(location.hash);
+  if (target === here) return; // уже в разделе — обычный переход в начало
+  const last = (navLoad().last || {})[target];
+  if (!last) return;
+  e.preventDefault(); restoreNext = true;
+  if (last === location.hash) { restoreNext = false; return; }
+  location.hash = last;
+});
 const navKey = 'tawakkul.nav';
 const navLoad = () => { try { return JSON.parse(sessionStorage.getItem(navKey)) || { stack: [], pos: {} }; } catch (e) { return { stack: [], pos: {} }; } };
 const navSave = n => { try { sessionStorage.setItem(navKey, JSON.stringify(n)); } catch (e) {} };
@@ -373,8 +392,9 @@ window.addEventListener('hashchange', e => {
   n.pos[from] = window.scrollY || curPos[from] || 0; // страница ещё старая — берём её прокрутку
   posHash = to; restoring = true;
   if (n.stack.length) n.stack[n.stack.length - 1] = from; else n.stack.push(from);
-  navBack = n.stack.length > 1 && n.stack[n.stack.length - 2] === to;
-  if (navBack) n.stack.pop(); else { n.stack.push(to); if (n.stack.length > 60) n.stack.shift(); }
+  const isBack = n.stack.length > 1 && n.stack[n.stack.length - 2] === to;
+  if (isBack) n.stack.pop(); else { n.stack.push(to); if (n.stack.length > 60) n.stack.shift(); }
+  navBack = isBack || restoreNext; restoreNext = false; // «назад» или возврат в раздел — восстановить место
   const keys = Object.keys(n.pos); if (keys.length > 80) delete n.pos[keys[0]];
   navSave(n);
   render();

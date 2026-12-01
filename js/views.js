@@ -621,7 +621,7 @@ route(/^progress$/, root => {
         <div class="card-h">${stk('target', 'md')}<div><h3>Цели дня</h3><p class="small muted">Отдельно: все занятия, чтение Корана и чтение книг.</p></div></div>
         <div class="goals3">${[['all', 'goal', 'Все занятия', [5, 10, 15, 20, 30]], ['q', 'qgoal', 'Чтение Корана', [5, 10, 15, 20, 30, 45]], ['b', 'bgoal', 'Чтение книг', [10, 15, 20, 30, 45, 60]]].map(([k, key, name, opts]) => {
           const m = window.T.minutesOf(k), g = S[key];
-          return `<div class="g3"><div class="goal-ring">${ring(m / g, 76, 8)}<span><b>${m}</b></span></div><div class="g3-t"><b>${name}</b><span class="small muted">${m} из ${g} мин сегодня${m >= g ? ' — выполнено!' : ''}</span>
+          return `<div class="goal-row"><div class="goal-ring">${ring(m / g, 76, 8)}<span><b>${m}</b></span></div><div class="goal-row-t"><b>${name}</b><span class="small muted">${m} из ${g} мин сегодня${m >= g ? ' — выполнено!' : ''}</span>
             <div class="seg sm-seg" data-goalset="${key}">${opts.map(v => `<button data-v="${v}" class="${g === v ? 'on' : ''}">${v}</button>`).join('')}</div></div></div>`; }).join('')}</div>
         <p class="small muted" style="margin:10px 0 0">Время Корана идёт на страницах «Коран», «Мусхаф» и «Пословный разбор», время книг — в читалке библиотеки.</p>
       </div>

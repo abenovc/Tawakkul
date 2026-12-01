@@ -19,6 +19,7 @@ const place = s => s.place === 'makkah' ? 'мекканская' : 'мединс
 const ayahs = n => n + ' ' + plural(n, 'аят', 'аята', 'аятов');
 const star = n => `<span class="qnum"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="9" width="30" height="30" rx="5"/><rect x="9" y="9" width="30" height="30" rx="5" transform="rotate(45 24 24)"/></svg><b>${n}</b></span>`;
 const amark = (n, k) => `<span class="amark"${k ? ` data-k="${k}"` : ''} title="Аят ${n}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15.5"/><circle cx="20" cy="20" r="12" class="in"/><path d="M20 2.5l2.2 3.2h-4.4zM20 37.5l2.2-3.2h-4.4zM2.5 20l3.2-2.2v4.4zM37.5 20l-3.2-2.2v4.4z"/></svg><b>${toArabicNum(n)}</b></span>`;
+const pageHref = p => (S.pview === 'text' ? '#/qpage/' : '#/mushaf/') + p;
 const pageOf = (s, a) => { let lo = 0; for (let i = 0; i < PAGES.length; i++) { const [ps, pa] = PAGES[i]; if (ps < s || (ps === s && pa <= a)) lo = i; else break; } return lo + 1; };
 const juzOfPage = p => { const [s, a] = PAGES[p - 1] || [1, 1]; let j = 1; JUZ.forEach(([js, ja], i) => { if (js < s || (js === s && ja <= a)) j = i + 1; }); return j; };
 const FONTSEG = (id, val) => `<div class="seg sm-seg" id="${id}" title="Шрифт">${[['turk', 'Турецкий'], ['madina', 'Мединский']].map(([v, n]) => `<button data-v="${v}" class="${val === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
@@ -44,7 +45,7 @@ route(/^quran(?:\/(juz|pages|learn))?$/, (root, tab = 'all') => {
     <div class="qh-text"><div class="eyebrow">Священный Коран</div><h1>Коран</h1>
       <p>Все 114 сур: чтение по аятам с переводом смыслов Э. Кулиева и транскрипцией на казахском, а также мусхаф из 604 страниц — как печатный. Цвета таджвида и семь чтецов.</p>
       <div class="row">${last ? `<a class="btn gold" href="#/quran/${last.n}/${P.qlast.a}">${ic('play')} Продолжить: ${esc(last.name)}, ${P.qlast.a}</a>` : `<a class="btn gold" href="#/quran/1">${ic('play')} Начать с Аль-Фатихи</a>`}
-        ${window.T.goalPill('q')}<a class="btn ghost" href="#/mushaf/${P.mpage || 1}">${ic('book')} Мусхаф${P.mpage ? ', стр. ' + P.mpage : ' по страницам'}</a></div>
+        ${window.T.goalPill('q')}<a class="btn ghost" href="${pageHref(P.mpage || P.qpage || 1)}">${ic('book')} Мусхаф${P.mpage ? ', стр. ' + P.mpage : ' по страницам'}</a></div>
     </div>
     <div class="qh-art" aria-hidden="true"><div class="qh-rose"><span>القرآن الكريم</span></div></div>
   </section>
@@ -65,10 +66,11 @@ route(/^quran(?:\/(juz|pages|learn))?$/, (root, tab = 'all') => {
       for (let j = 0; j < 30; j++) {
         const from = pageOf(...JUZ[j]), to = j < 29 ? pageOf(...JUZ[j + 1]) - 1 : NPAGES;
         h += `<div class="pg-group"><div class="pg-h"><b>Джуз ${j + 1}</b><span>стр. ${from}–${to}</span></div><div class="pg-grid">`;
-        for (let p = from; p <= to; p++) h += `<a href="#/mushaf/${p}" class="${P.mpage === p ? 'on' : ''}" title="${esc(SUR[PAGES[p - 1][0] - 1].name)} ${PAGES[p - 1].join(':')}">${p}</a>`;
+        for (let p = from; p <= to; p++) h += `<a href="${pageHref(p)}" class="${P.mpage === p ? 'on' : ''}" title="${esc(SUR[PAGES[p - 1][0] - 1].name)} ${PAGES[p - 1].join(':')}">${p}</a>`;
         h += '</div></div>';
       }
-      list.innerHTML = h;
+      list.innerHTML = `<div class="z-bar"><span class="small muted">Открывать страницы как</span><div class="seg sm-seg" id="pview">${[['mushaf', 'Мусхаф'], ['text', 'Текст с переводом']].map(([v, n]) => `<button data-v="${v}" class="${(S.pview || 'mushaf') === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>` + h;
+      $$('#pview button').forEach(b => b.onclick = () => { S.pview = b.dataset.v; saveS(); draw(); });
     }
     else if (tab === 'learn') list.innerHTML = `<div class="tip" style="margin-bottom:16px">Эти суры есть в режиме <b>«пословно»</b>: у каждого слова — перевод, транскрипция и голос чтеца. Удобно учить наизусть и разбирать смысл.</div>
       <div class="sura-grid">${window.T.ALL_SURAHS.map(s => `<a class="sura" href="#/read/${s.n === 2 ? 'kursi' : s.n}">${star(s.n === 2 ? '★' : s.n)}<div class="sura-t"><b>${esc(s.name)}</b><span>${esc(s.ru)}</span><small>пословный разбор</small></div><span class="sura-ar">${s.ar}</span></a>`).join('')}</div>`;
@@ -76,10 +78,10 @@ route(/^quran(?:\/(juz|pages|learn))?$/, (root, tab = 'all') => {
   };
   draw();
   $$('#qtab button').forEach(b => b.onclick = () => { location.hash = '#/quran' + (b.dataset.t === 'all' ? '' : '/' + b.dataset.t); });
-  $('#qpage').onsubmit = e => { e.preventDefault(); const p = +$('#qpage input').value; if (p >= 1 && p <= NPAGES) location.hash = '#/mushaf/' + p; else toast('Введите номер страницы от 1 до 604'); };
+  $('#qpage').onsubmit = e => { e.preventDefault(); const p = +$('#qpage input').value; if (p >= 1 && p <= NPAGES) location.hash = pageHref(p); else toast('Введите номер страницы от 1 до 604'); };
   $('#qs').oninput = e => {
     const q = e.target.value.trim().toLowerCase(), pg = pageNum(q);
-    $('#qhit').innerHTML = pg ? `<a class="card cont-card" href="#/mushaf/${pg}" style="margin-bottom:14px">${stk('quran', 'md')}<div><div class="eyebrow">Мусхаф</div><h3>Страница ${pg}</h3><span class="small muted">${esc(SUR[PAGES[pg - 1][0] - 1].name)}, аят ${PAGES[pg - 1][1]} · джуз ${juzOfPage(pg)}</span></div>${ic('right', 'go')}</a>` : '';
+    $('#qhit').innerHTML = pg ? `<a class="card cont-card" href="${pageHref(pg)}" style="margin-bottom:14px">${stk('quran', 'md')}<div><div class="eyebrow">Мусхаф</div><h3>Страница ${pg}</h3><span class="small muted">${esc(SUR[PAGES[pg - 1][0] - 1].name)}, аят ${PAGES[pg - 1][1]} · джуз ${juzOfPage(pg)}</span></div>${ic('right', 'go')}</a>` : '';
     if (tab !== 'all') { tab = 'all'; $$('#qtab button').forEach(x => x.classList.toggle('on', x.dataset.t === 'all')); draw(); }
     let n = 0; $$('.sura', list).forEach(a => { const ok = !q || pg || a.dataset.q.includes(q); a.hidden = !ok || (pg && false); n += ok; });
     $('#qnone').hidden = n > 0 || pg;
@@ -197,6 +199,7 @@ route(/^mushaf\/(\d+)$/, (root, p) => {
   <div class="q-tools m-tools">
     <div class="grp"><button class="btn sm" id="m-play">${ic('play')} Слушать</button>
       <select id="m-rec" aria-label="Чтец">${RECITERS.map(([k, nm]) => `<option value="${k}" ${k === S.reciter ? 'selected' : ''}>${nm}</option>`).join('')}</select></div>
+    <div class="seg sm-seg"><button class="on">Мусхаф</button><a class="seg-a" href="#/qpage/${p}" data-pview="text">Текст с переводом</a></div>
     <label class="toggle"><input type="checkbox" id="m-tj" ${S.qtj ? 'checked' : ''}> Таджвид</label>
     ${FONTSEG('m-font', S.mfont)}
     <span class="spacer"></span>
@@ -329,6 +332,90 @@ route(/^mushaf\/(\d+)$/, (root, p) => {
   $('#mpage').addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 70) go(dx > 0 ? 1 : -1); }, { passive: true });
 });
 
+/* ================= страница Корана текстом: аяты с переводом и транскрипцией ================= */
+route(/^qpage\/(\d+)$/, (root, p) => {
+  p = Math.min(NPAGES, Math.max(1, +p || 1));
+  P.qpage = p; if (!Array.isArray(P.mpages)) P.mpages = []; if (!P.mpages.includes(p)) P.mpages.push(p); saveP();
+  const [s0, a0] = PAGES[p - 1], end = PAGES[p] || [115, 1];
+  const juz = juzOfPage(p);
+  root.innerHTML = `
+  <div class="crumbs"><a href="#/quran/pages">${ic('left')} Страницы</a>${window.T.goalPill('q')}<span class="spacer"></span><span class="small muted">Страница ${p} из ${NPAGES} · джуз ${juz}</span></div>
+  <div class="q-tools">
+    <div class="grp"><button class="btn sm" id="qp-play">${ic('play')} Слушать страницу</button>
+      <select id="qp-rec" aria-label="Чтец">${RECITERS.map(([k, nm]) => `<option value="${k}" ${k === S.reciter ? 'selected' : ''}>${nm}</option>`).join('')}</select></div>
+    <div class="seg sm-seg"><a class="seg-a" href="#/mushaf/${p}" data-pview="mushaf">Мусхаф</a><button class="on">Текст с переводом</button></div>
+    <button class="btn sm ghost tb-more" id="qp-more">Настройки</button>
+    <div class="grp q-opts"><label class="toggle"><input type="checkbox" data-o="qtr" ${S.qtr ? 'checked' : ''}> Перевод</label>
+      <label class="toggle"><input type="checkbox" data-o="qtl" ${S.qtl ? 'checked' : ''}> Транскрипция</label>
+      <label class="toggle"><input type="checkbox" data-o="qtj" ${S.qtj ? 'checked' : ''}> Таджвид</label></div>
+    <span class="spacer"></span>
+    <form class="q-page" id="qp-go"><span>Стр.</span><input type="number" min="1" max="${NPAGES}" value="${p}" inputmode="numeric" aria-label="Номер страницы"><button class="btn sm ghost">Перейти</button></form>
+  </div>
+  <div class="tj-legend" id="qp-leg" ${S.qtj ? '' : 'hidden'}>${tjLegend()}</div>
+  <div id="qp-body" class="qp-body ${S.qfont === 'madina' ? 'f-madina' : ''}"><div class="q-loading">${stk('quran', 'lg')}</div></div>
+  <div class="m-bottom">
+    <a class="btn" href="#/qpage/${Math.min(NPAGES, p + 1)}" ${p === NPAGES ? 'hidden' : ''}>${ic('left')} Стр. ${p + 1}</a>
+    <span class="qp-num">${toArabicNum(p)}</span>
+    <a class="btn ghost" href="#/qpage/${Math.max(1, p - 1)}" ${p === 1 ? 'hidden' : ''}>Стр. ${p - 1} ${ic('right')}</a>
+  </div>`;
+  const body = $('#qp-body');
+  const items = []; // [сура, аят, строка данных]
+  const ns = []; for (let n = s0; n <= Math.min(114, end[0]); n++) ns.push(n);
+  Promise.all(ns.map(load)).then(() => {
+    for (const n of ns) {
+      const rows = CACHE[n];
+      for (let a = 1; a <= rows.length; a++) {
+        if (n === s0 && a < a0) continue;
+        if (n > end[0] || (n === end[0] && a >= end[1])) break;
+        items.push([n, a, rows[a - 1]]);
+      }
+    }
+    const opts = () => { body.classList.toggle('no-tr', !S.qtr); body.classList.toggle('no-tl', !S.qtl); $('#qp-leg').hidden = !S.qtj; };
+    body.innerHTML = items.map(([n, a, r], i) => {
+      const head = a === 1 ? `<div class="sh-band qp-sh"><span class="sh-med"><b>${toArabicNum(SUR[n - 1].ayahs)}</b></span><div class="sh-name">سُورَةُ ${SUR[n - 1].ar}</div><span class="sh-med"><b>${toArabicNum(n)}</b></span></div>
+        <p class="qp-sname">${n}. ${esc(SUR[n - 1].name)} — ${esc(SUR[n - 1].ru)}</p>${SUR[n - 1].bism && n !== 1 && n !== 9 ? '<div class="q-bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' : ''}` : '';
+      return head + `<article class="q-ayah" data-i="${i}" id="qp-${n}-${a}">
+        <div class="qa-side"><a class="qa-k" href="#/quran/${n}/${a}" title="Открыть суру">${n}:${a}</a><button data-act="play" title="Послушать аят">${ic('play')}</button><button data-act="bm" class="${P.qbm.includes(n + ':' + a) ? 'on' : ''}" title="Закладка">${ic(P.qbm.includes(n + ':' + a) ? 'bookmarked' : 'bookmark')}</button></div>
+        <div class="qa-main"><div class="qa-ar" lang="ar">${glue(S.qtj ? r[1] : esc(r[0]), ' ' + amark(a) + (r[6] ? '<span class="sj-mark" title="Аят земного поклона">۩</span>' : ''))}</div>
+          <div class="qa-tl">${esc(tr(r[0]))}</div><p class="qa-ru">${esc(r[2])}</p></div></article>`;
+    }).join('');
+    opts();
+    $$('[data-o]').forEach(c => c.onchange = () => { S[c.dataset.o] = c.checked; saveS(); if (c.dataset.o === 'qtj') window.T.render(); else opts(); });
+    if (autoplayNext) { autoplayNext = false; play(0); }
+  }).catch(() => { body.innerHTML = '<p class="empty">Не удалось загрузить страницу.</p>'; });
+
+  const reciter = () => RECITERS.find(r => r[0] === S.reciter)[1];
+  const els = () => $$('[data-i]', body);
+  const stop = () => { QR.token++; Sound.stop(); window.Reader.stop(); els().forEach(x => x.classList.remove('active')); };
+  async function play(from, only = false) {
+    stop(); const tk = QR.token; touchDay();
+    for (let i = from; i < (only ? from + 1 : items.length); i++) {
+      const [n, a] = items[i];
+      if (a === 1 && n !== 1 && n !== 9 && !only) { window.Reader.nowBar('Басмала · ' + reciter()); const ok = await Sound.play(URL.ayah(1, 1), null, { rate: S.rate }); if (!ok || tk !== QR.token) return; }
+      const el = els()[i]; els().forEach(x => x.classList.remove('active')); el.classList.add('active'); el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      P.qlast = { s: n, a }; saveP();
+      window.Reader.nowBar(SUR[n - 1].name + ' · аят ' + a + ' · стр. ' + p + ' · ' + reciter());
+      const ok = await Sound.play(URL.ayah(n, a), null, { rate: S.rate }); if (!ok || tk !== QR.token) return;
+    }
+    if (tk !== QR.token) return;
+    if (!only && p < NPAGES) { autoplayNext = true; location.hash = '#/qpage/' + (p + 1); } else stop();
+  }
+  body.onclick = e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const i = +b.closest('[data-i]').dataset.i, [n, a] = items[i], key = n + ':' + a;
+    if (b.dataset.act === 'play') play(i, true);
+    if (b.dataset.act === 'bm') { const on = P.qbm.includes(key); P.qbm = on ? P.qbm.filter(x => x !== key) : P.qbm.concat(key); saveP(); b.classList.toggle('on', !on); b.innerHTML = ic(on ? 'bookmark' : 'bookmarked'); toast(on ? 'Закладка удалена' : 'Аят ' + key + ' в закладках', on ? '' : 'bookmark'); }
+  };
+  $('#qp-play').onclick = () => items.length && play(0);
+  $('#qp-rec').onchange = e => { S.reciter = e.target.value; saveS(); stop(); };
+  $('#qp-more').onclick = () => $('.q-tools').classList.toggle('open');
+  $('#qp-go').onsubmit = e => { e.preventDefault(); const v = +$('#qp-go input').value; if (v >= 1 && v <= NPAGES) location.hash = '#/qpage/' + v; };
+  const go = d => { const np = p + d; if (np >= 1 && np <= NPAGES) location.hash = '#/qpage/' + np; };
+  const onKey = e => { if (!document.body.contains(body)) { removeEventListener('keydown', onKey); return; } if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowLeft') go(1); if (e.key === 'ArrowRight') go(-1); };
+  addEventListener('keydown', onKey);
+});
+/* переключатель «Мусхаф / Текст с переводом» запоминает выбор */
+document.addEventListener('click', e => { const a = e.target.closest('[data-pview]'); if (a) { S.pview = a.dataset.pview; saveS(); } });
 window.addEventListener('hashchange', () => { QR.token++; });
 window.T.quran = { load, SUR };
 })();
