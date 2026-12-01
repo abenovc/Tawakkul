@@ -26,19 +26,19 @@ window.T.focusTiles = () => {
     dua: ['#/dua', 'pray', 'Дуа на разные случаи', 'Сон, еда, дорога, трудности'],
     tasbih: ['#/zikr/tasbih', 'tap', 'Тасбих', 'Счётчик зикров']
   };
-  const set = { learn: ['course', 'abc', 'practice', 'quran'], quran: ['quran', 'pages', 'hifz', 'namaz'], worship: ['namaz', 'azkar', 'dua', 'quran'] }[S.focus] || ['course', 'quran', 'namaz', 'azkar'];
+  const set = { learn: ['course', 'abc', 'practice', 'quran'], quran: ['quran', 'hifz', 'namaz', 'azkar'], worship: ['namaz', 'azkar', 'dua', 'quran'] }[S.focus] || ['course', 'quran', 'namaz', 'azkar'];
   return set.map(k => { const [h, i, t, d, p] = T[k]; return `<a class="qtile ${k === set[0] ? 'main' : ''}" href="${h}">${stk(i, 'md')}<div><b>${t}</b><br><span>${d}</span></div>${p !== undefined ? `<div class="bar"><i style="width:${p * 100}%"></i></div>` : ''}</a>`; }).join('');
 };
 
 /* каталог разделов, сгруппированный по смыслу */
 const GROUPS = [
-  ['Учиться читать', 'cap', [['#/alippe', 'books', 'Курс по учебнику', '31 урок: от алфавита до таджвида'], ['#/alphabet', 'abc', 'Алфавит', '28 букв, слоги, места выхода звуков'], ['#/tajweed', 'palette', 'Таджвид', 'Правила чтения с примерами'], ['#/practice', 'target', 'Тренажёры', 'Проверьте себя на слух и по виду'], ['#/lessons', 'cap', 'Все уроки', 'Курс по учебнику и базовый курс']]],
-  ['Коран', 'quran', [['#/quran', 'quran', 'Коран по сурам', 'Перевод, транскрипция, 7 чтецов'], ['#/quran/pages', 'book', 'По страницам', '604 страницы: мусхаф или текст с переводом'], ['#/hifz', 'brain', 'Заучивание сур', 'Аят за аятом, с проверкой'], ['#/quran/learn', 'speaker', 'Пословный разбор', 'Перевод и голос каждого слова']]],
-  ['Намаз и поклонение', 'mosque', [['#/namaz', 'mosque', 'Время намаза', 'Отсчёт, уведомления, таблица на месяц'], ['#/zikr', 'zikr', 'Утренние и вечерние азкары', '14 зикров со счётчиком'], ['#/dua', 'pray', 'Дуа на разные случаи', 'Сон, еда, дорога, трудности'], ['#/zikr/tasbih', 'tap', 'Тасбих', 'Счётчик зикров'], ['#/calendar', 'night', 'Исламский календарь', 'Праздники и дни поста']]],
-  ['Знания', 'starcrescent', [['#/hadith', 'quote', 'Хадисы', 'Слова Пророка ﷺ карточками'], ['#/names', 'starcrescent', '99 имён Аллаха', 'Значения, озвучка, тест'], ['#/books', 'library', 'Книги', 'Учебник и книги о вере']]],
-  ['Мой прогресс', 'chart', [['#/progress', 'chart', 'Прогресс и настройки', 'Цели дня, статистика, тема'], ['#/achievements', 'trophy', 'Достижения', 'Награды за учёбу и поклонение'], ['#/start', 'bulb', 'Как пользоваться', 'Короткий путеводитель и выбор цели']]]
+  ['Учёба', 'cap', [['#/alippe', 'books', 'Курс по учебнику', '31 урок: от алфавита до таджвида'], ['#/alphabet', 'abc', 'Алфавит', '28 букв, слоги, места выхода звуков'], ['#/tajweed', 'palette', 'Таджвид', 'Правила чтения с примерами'], ['#/practice', 'target', 'Тренажёры', 'Проверьте себя на слух и по виду']]],
+  ['Коран', 'quran', [['#/quran', 'quran', 'Коран', '114 сур и 604 страницы, перевод, 7 чтецов'], ['#/hifz', 'brain', 'Заучивание сур', 'Аят за аятом, с проверкой']]],
+  ['Намаз', 'mosque', [['#/namaz', 'mosque', 'Время намаза', 'Отсчёт, уведомления, таблица на месяц'], ['#/zikr', 'zikr', 'Азкары', 'Утренние и вечерние, со счётчиком'], ['#/dua', 'pray', 'Дуа', 'Сон, еда, дорога, трудности'], ['#/zikr/tasbih', 'tap', 'Тасбих', 'Счётчик зикров']]],
+  ['Знания', 'starcrescent', [['#/hadith', 'quote', 'Хадисы', 'Слова Пророка ﷺ карточками'], ['#/names', 'starcrescent', '99 имён Аллаха', 'Значения, озвучка, тест'], ['#/books', 'library', 'Книги', 'Учебник и книги о вере'], ['#/calendar', 'night', 'Календарь', 'Праздники и дни поста']]],
+  ['Мой прогресс', 'chart', [['#/progress', 'chart', 'Прогресс и настройки', 'Цели дня, статистика, тема'], ['#/achievements', 'trophy', 'Достижения', 'Награды за учёбу и поклонение'], ['#/start', 'bulb', 'Как пользоваться', 'Путеводитель и выбор цели']]]
 ];
-window.T.directory = () => `<div class="dir">${GROUPS.map(([g, gi, items]) => `<section class="dir-g"><h3>${stk(gi, 'sm')}${g}</h3><div class="dir-items">${items.map(([h, i, n, d]) => `<a class="dir-i" href="${h}">${stk(i, 'sm')}<div><b>${n}</b><span>${d}</span></div>${ic('right', 'go')}</a>`).join('')}</div></section>`).join('')}</div>`;
+window.T.directory = () => `<div class="dir">${GROUPS.map(([g, gi, items]) => `<section class="dir-g"><h3>${g}</h3><div class="dir-items">${items.map(([h, i, n, d]) => `<a class="dir-i" href="${h}" title="${esc(d)}">${stk(i, 'md')}<b>${n}</b></a>`).join('')}</div></section>`).join('')}</div>`;
 
 /* ---------- приветствие при первом запуске ---------- */
 function onboarding(force) {
@@ -50,7 +50,7 @@ function onboarding(force) {
   const draw = () => {
     if (step === 0) box.innerHTML = `<div class="onb-card">
       <div class="onb-top">${stk('starcrescent', 'sticker lg')}<div><div class="eyebrow">Ассаляму алейкум!</div><h2>Добро пожаловать в Tawakkul</h2></div></div>
-      <p class="muted">Здесь много разделов. Скажите, что вам нужнее всего, — главная страница покажет это первым. Остальное всегда будет в «Ещё».</p>
+      <p class="muted">Скажите, что вам нужнее всего, — главная страница покажет это первым. Остальное всегда под рукой в нижнем меню.</p>
       <div class="onb-opts">${FOCUS.map(([k, t, d, i]) => `<button class="onb-o ${focus === k ? 'on' : ''}" data-f="${k}">${stk(i, 'md')}<div><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>
       <div class="onb-f">${force ? '<button class="btn ghost" data-x>Закрыть</button>' : '<button class="btn ghost" data-skip>Пропустить</button>'}<span class="spacer"></span><span class="onb-dots"><i class="on"></i><i></i><i></i></span></div></div>`;
     if (step === 1) box.innerHTML = `<div class="onb-card">
@@ -62,7 +62,7 @@ function onboarding(force) {
       <div class="onb-top">${stk('bulb', 'sticker lg')}<div><div class="eyebrow">Шаг 3 из 3</div><h2>Как здесь всё устроено</h2></div></div>
       <ul class="onb-tips">
         <li>${stk('home', 'sm')}<div><b>Главная</b> — то, что нужно вам каждый день: продолжить урок или чтение, время намаза, азкары.</div></li>
-        <li>${stk('juz', 'sm')}<div><b>«Ещё»</b> — все разделы, разложенные по темам. Если что-то потерялось — ищите там.</div></li>
+        <li>${stk('juz', 'sm')}<div><b>Нижнее меню</b> — четыре раздела: <b>Учёба</b>, <b>Коран</b>, <b>Намаз</b> (азкары, дуа, тасбих) и <b>«Ещё»</b> (хадисы, 99 имён, книги, настройки). Внутри раздела сверху — вкладки подразделов.</div></li>
         <li>${stk('search', 'sm')}<div><b>Поиск</b> (лупа вверху) — находит суру, страницу Корана, букву, урок, дуа или хадис по одному слову.</div></li>
         <li>${stk('repeat', 'sm')}<div><b>Ничего не теряется</b> — разделы помнят, где вы остановились, а прогресс сохраняется на этом устройстве.</div></li>
       </ul>

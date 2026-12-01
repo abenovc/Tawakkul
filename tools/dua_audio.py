@@ -8,7 +8,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def sk(w):
     w = re.sub('[ً-ٰٟۖ-ۭـ]', '', w)
     w = w.translate(str.maketrans({'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا', 'ى': 'ي', 'ة': 'ه', 'ؤ': 'و', 'ئ': 'ي'}))
-    return w.replace('ا', '').replace('ء', '')
+    # алиф, алиф максура и йа на письме в Мусхафе и в обычном тексте расходятся (إِلَى / إِلَىٰ, مَوْلَانَا / مَوْلَىٰنَا, فِي / فِى)
+    return re.sub('[اءي]', '', w)
 dua = json.loads(subprocess.check_output(['node', '-e', 'global.window={};require(process.argv[1]);console.log(JSON.stringify(window.DUA.filter(d=>d.q)))', os.path.join(ROOT, 'js', 'data', 'dua.js')]))
 out, report = {}, []
 for d in dua:

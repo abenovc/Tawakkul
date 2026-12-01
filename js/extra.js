@@ -171,16 +171,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 route(/^more$/, root => {
-  const [ad, at] = window.T.achSummary();
-  const T = [
-    ['#/lessons', 'cap', 'Уроки', 'Курс по учебнику, базовый курс, алфавит, таджвид'], ['#/hifz', 'brain', 'Заучивание сур', 'Слушать, скрывать слова, проверять себя'],
-    ['#/hadith', 'quote', 'Хадисы', 'Слова Пророка ﷺ карточками'], ['#/names', 'starcrescent', '99 имён Аллаха', 'Значения, озвучка, карточки и тест'],
-    ['#/calendar', 'night', 'Исламский календарь', 'Месяцы хиджры, праздники, дни поста'], ['#/books', 'library', 'Книги', 'Учебник и книги о вере'],
-    ['#/achievements', 'trophy', 'Достижения', `Получено ${ad} из ${at}`], ['#/practice', 'target', 'Тренажёры', 'Звуки, буквы, огласовки, слова'],
-    ['#/alphabet', 'abc', 'Алфавит', '28 букв со звуком'], ['#/tajweed', 'palette', 'Таджвид', 'Правила с примерами'],
-    ['#/progress', 'chart', 'Прогресс и настройки', 'Цели, статистика, тема, резервная копия'], ['#/zikr/tasbih', 'tap', 'Тасбих', 'Счётчик зикров']
-  ];
-  root.innerHTML = `<div class="page-head compact"><div class="ph-text"><div class="eyebrow">Tawakkul</div><h1>Все разделы</h1><p>Всё, что есть в приложении, по темам. Не нашли — воспользуйтесь поиском.</p></div></div>
+  root.innerHTML = `<div class="page-head compact"><div class="ph-text"><div class="eyebrow">Tawakkul</div><h1>Все разделы</h1></div></div>
     <label class="q-search more-search" id="more-search">${ic('search')}<input placeholder="Найти: сура, страница, дуа, буква, урок…" readonly></label>
     ${window.T.directory()}
     <div class="card section"><div class="card-h">${stk('palette', 'md')}<div><h3>Фон приложения</h3><p class="small muted">Обычный, узор, рисованные картины или фотографии святых мест и мечетей.</p></div></div>${window.T.bgPicker()}

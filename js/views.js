@@ -40,40 +40,15 @@ route(/^$/, root => {
   const bk = A.bookById(window.ALIPPE_BOOK);
   const hj = hijri();
   const ql = P.qlast && window.SURAHS[P.qlast.s - 1];
-  const showHero = !S.focus || S.focus === 'learn' || S.focus === 'all';
 
   root.innerHTML = `${window.T.prayerWidget ? window.T.prayerWidget() : ''}
   <section class="section-first">
     <div class="sec-head"><h2>Главное для вас</h2><span class="spacer"></span><a href="#/start" class="link-more">Изменить ${ic('right')}</a></div>
     <div class="quick">${window.T.focusTiles()}</div>
   </section>
-  ${showHero ? `
-  <section class="hero section">
-    <div class="hero-grid">
-      <div class="hero-text">
-        <span class="hero-badge">${stk('starcrescent', 'xs')} Путь к чтению Корана</span>
-        <h1>Научитесь читать Коран <span class="gold">от первой буквы до таджвида</span></h1>
-        <p>Курс по учебнику «Құран әліппесі» на русском: звучание каждой буквы, слога и слова из упражнений, примеры известных чтецов и тренажёры, которые закрепляют знания.</p>
-        <div class="row hero-cta">
-          <a class="btn lg" href="#/alippe/${na.id}">${aDone ? 'Продолжить курс' : 'Начать обучение'} ${ic('right')}</a>
-          <a class="btn lg ghost" href="#/quran">${ic('book')} Открыть Коран</a>
-        </div>
-        <div class="hero-facts">
-          <span>${stk('books', 'xs')}<b>${aTotal}</b> уроков по учебнику</span>
-          <span>${stk('quran', 'xs')}<b>114</b> сур Корана</span>
-          <span>${stk('mic', 'xs')}<b>7</b> чтецов</span>
-          <span>${stk('notebook', 'xs')}<b>${BOOKS.length}</b> ${plural(BOOKS.length, 'книга', 'книги', 'книг')}</span>
-        </div>
-      </div>
-      <div class="hero-art">
-        <div class="arch"><div class="arch-in"><div class="hero-ar">اقْرَأْ</div><div class="hero-cap">«Читай!» — первое слово откровения · 96:1</div></div></div>
-        ${[1, 2, 3, 4].map(k => `<span class="orn o${k}" aria-hidden="true">${ORN}</span>`).join('')}
-      </div>
-    </div>
-  </section>` : ''}
 
   <section class="section">
-    <div class="sec-head"><h2>Каждый день</h2></div>
+    <div class="sec-head"><h2>Сегодня</h2></div>
     <div class="daily">
       <div class="card dz">${stk('zikr', 'md')}<h3>Утренние и вечерние азкары</h3><p class="small muted" style="margin:0">Защита и поминание Аллаха — со счётчиком повторений.</p>
         ${[['m', 'morning', 'Утро', 'sun'], ['e', 'evening', 'Вечер', 'night']].map(([k, r, n, i]) => { const [d, t] = window.T.azkarDone(k); return `<a class="dz-part" href="#/zikr/${r}"><span class="zp-r">${window.T.ringSvg(d / t, 'zring')}<i>${d}</i></span><span>${n}</span><small class="muted">${d} из ${t}</small>${ic('right')}</a>`; }).join('')}</div>
@@ -84,6 +59,7 @@ route(/^$/, root => {
     </div>
   </section>
 
+  ${S.focus === 'learn' ? `
   <section class="section">
     <div class="sec-head"><h2>Путь обучения</h2><span class="spacer"></span><a href="#/alippe" class="link-more">Весь курс ${ic('right')}</a></div>
     <div class="course-band card">
@@ -96,11 +72,9 @@ route(/^$/, root => {
             <span class="s7-n">${full ? ic('check') : p.n}</span><span class="s7-t">${p.title}</span><span class="s7-b"><i style="width:${dn / p.lessons.length * 100}%"></i></span></a>`; }).join('')}</div>
       </div>
     </div>
-  </section>
+  </section>` : ''}
 
-
-
-  <section class="section ayah-grid">
+  <section class="section">
     <div class="card ayah-day">
       <div class="ad-head">${stk('night', 'md')}<div><div class="eyebrow" style="margin:0">Аят дня</div><div class="small muted">Сура «${esc(ds.name)}» · ${dv.k}${hj ? ' · ' + hj : ''}</div></div></div>
       <div class="ad-frame"><div class="q ad-ar" lang="ar">${dv.w.map((w, i) => `<span class="adw" data-w="${dv.k}:${i + 1}" title="${esc(window.arTr(w.t))} — ${esc(w.ru)}">${S.tj ? tjHtml(w.tj) : esc(w.t)}</span>`).join(' ')} <span class="end-mark">۝${toArabicNum(dv.n)}</span></div></div>
@@ -108,25 +82,6 @@ route(/^$/, root => {
       <p class="ad-ru">${esc(dv.ru)}</p>
       <div class="row"><button class="btn sm" id="day-play">${ic('play')} Послушать аят</button><button class="btn sm ghost" id="day-words">${ic('words')} По словам</button><a class="btn sm ghost" href="#/quran/${vs}/${va}">Читать суру ${ic('right')}</a></div>
     </div>
-    <div class="card howto">
-      <div class="ad-head">${stk('bulb', 'md')}<div class="eyebrow" style="margin:0">Как заниматься</div></div>
-      <ul class="steps">
-        <li>${stk('calendar', 'sm')}<div><b>10–15 минут каждый день.</b> Регулярность важнее длительности.</div></li>
-        <li>${stk('ear', 'sm')}<div><b>Слушайте и повторяйте вслух.</b> Произносите звук, пока не получится так же.</div></li>
-        <li>${stk('books', 'sm')}<div><b>Занимайтесь по учебнику</b> по порядку и закрепляйте уроки в <a href="#/practice">«Практике»</a>.</div></li>
-        <li>${stk('pray', 'sm')}<div><b>Читайте знающему человеку.</b> Учитель услышит то, что трудно заметить самому.</div></li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="sec-head"><h2>Библиотека</h2><span class="spacer"></span><a href="#/books" class="link-more">Все книги ${ic('right')}</a></div>
-    <div class="shelf home-shelf">${BOOKS.map(b => `<a class="bcard" href="#/book/${b.id}">${A.cover(b)}<div class="bc-meta"><h3>${esc(b.title)}</h3><p class="small muted">${esc(b.author)}${b.year ? ', ' + b.year : ''}</p></div></a>`).join('')}</div>
-  </section>
-
-  <section class="section">
-    <div class="sec-head"><h2>Все разделы</h2><span class="spacer"></span><a href="#/start" class="link-more">Как пользоваться ${ic('right')}</a></div>
-    ${window.T.directory()}
   </section>`;
   $('#day-play').onclick = e => Sound.play(URL.ayah(+vs, +va), e.currentTarget);
   let tk = 0;
@@ -291,9 +246,8 @@ route(/^letter\/(\w+)$/, (root, id) => {
 /* ================= LESSONS ================= */
 route(/^lessons$/, root => {
   const A = window.T.alippe, bk = A.bookById(window.ALIPPE_BOOK), na = A.nextA();
-  root.innerHTML = head('Курсы', 'Уроки', 'Два пути: подробный курс по учебнику «Құран әліппесі» и короткий базовый курс. Они дополняют друг друга — начните с курса по учебнику.', 'books') +
-    `<div class="ref-tiles">${[['#/alphabet', 'abc', 'Алфавит'], ['#/alphabet/syllables', 'speaker', 'Слоги'], ['#/tajweed', 'palette', 'Таджвид'], ['#/practice', 'target', 'Тренажёры'], ['#/practice/cards', 'cards', 'Карточки']].map(([h, i, n]) => `<a class="ref" href="${h}">${stk(i, 'sm')}${n}</a>`).join('')}</div>
-    <a class="card feat-book course-feat" href="#/alippe">${A.cover(bk, 'sm')}<div><span class="pill gold">Основной курс</span><h2>Курс по учебнику Тобашева</h2>
+  root.innerHTML = head('Учёба', 'Учимся читать Коран', 'Начните с курса по учебнику «Құран әліппесі» — он ведёт от алфавита до таджвида. Базовый курс ниже — короткое повторение.', 'books') +
+    `<a class="card feat-book course-feat" href="#/alippe">${A.cover(bk, 'sm')}<div><span class="pill gold">Основной курс</span><h2>Курс по учебнику Тобашева</h2>
       <p class="muted" style="margin:0 0 8px">${esc(bk.title)} — 7 разделов, ${A.ALL.length} уроков, упражнения из книги со звуком и тесты.</p>
       <div class="ch-prog"><div class="bar"><i style="width:${A.done() / A.ALL.length * 100}%"></i></div><span><b>${A.done()}</b> из ${A.ALL.length}</span></div>
       <span class="btn sm">${A.done() ? 'Продолжить: ' + esc(na.title) : 'Начать курс'} ${ic('right')}</span></div></a>
@@ -301,7 +255,18 @@ route(/^lessons$/, root => {
     <p class="muted" style="margin:-4px 0 0">${LESSONS.length} коротких уроков: буквы по группам, огласовки, особые знаки Мусхафа и первое чтение Аль-Фатихи.</p>` +
     STAGES.map((st, i) => `<div class="stage-title">${stk(st.stk, 'sticker md')}<div><span class="eyebrow" style="margin:0">Этап ${i + 1}</span><h2>${st.name}</h2></div><span class="muted small">${st.desc}</span></div>
       <div class="lesson-list">${st.lessons.map(n => { const ls = LESSONS.find(x => x.n === n); return `<a class="litem ${P.lessons[n] ? 'done' : ''}" href="#/lesson/${n}">
-        <div class="li-ic">${P.lessons[n] ? ic('check') : lessonIcon(ls)}</div><div><div class="li-n">УРОК ${n}</div><div class="li-t">${ls.title}</div></div><div class="li-m">~${ls.min} мин ${ic('right')}</div></a>`; }).join('')}</div>`).join('');
+        <div class="li-ic">${P.lessons[n] ? ic('check') : lessonIcon(ls)}</div><div><div class="li-n">УРОК ${n}</div><div class="li-t">${ls.title}</div></div><div class="li-m">~${ls.min} мин ${ic('right')}</div></a>`; }).join('')}</div>`).join('') +
+    `<div class="section lessons-howto">
+    <div class="card howto">
+      <div class="ad-head">${stk('bulb', 'md')}<div class="eyebrow" style="margin:0">Как заниматься</div></div>
+      <ul class="steps">
+        <li>${stk('calendar', 'sm')}<div><b>10–15 минут каждый день.</b> Регулярность важнее длительности.</div></li>
+        <li>${stk('ear', 'sm')}<div><b>Слушайте и повторяйте вслух.</b> Произносите звук, пока не получится так же.</div></li>
+        <li>${stk('books', 'sm')}<div><b>Занимайтесь по учебнику</b> по порядку и закрепляйте уроки в <a href="#/practice">«Практике»</a>.</div></li>
+        <li>${stk('pray', 'sm')}<div><b>Читайте знающему человеку.</b> Учитель услышит то, что трудно заметить самому.</div></li>
+      </ul>
+    </div>
+    </div>`;
 });
 
 route(/^lesson\/(\d+)$/, (root, n) => {

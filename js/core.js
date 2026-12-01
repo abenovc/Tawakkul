@@ -350,6 +350,7 @@ function render() {
       fn(main, ...m.slice(1));
       const sect = sectOf(location.hash);
       $$('.nav a, .bottomnav a').forEach(a => a.classList.toggle('active', a.dataset.r === sect));
+      drawSubnav(sect, hash);
       const n = navLoad(); n.last = n.last || {}; n.last[sect] = location.hash || '#/'; navSave(n);
       restoreScroll();
       return;
@@ -363,8 +364,23 @@ function render() {
 /* раздел меню, к которому относится адрес */
 function sectOf(h) {
   const top = (h || '').replace(/^#\/?/, '').split('/')[0] || 'home', narrow = window.innerWidth < 960;
-  return { letter: 'lessons', alphabet: 'lessons', tajweed: 'lessons', lesson: 'lessons', alippe: 'lessons', book: narrow ? 'more' : 'books', read: 'quran', mushaf: 'quran', qpage: 'quran', hifz: 'quran',
-    dua: 'zikr', names: 'more', calendar: 'more', achievements: 'more', practice: 'more', progress: 'more', hadith: narrow ? 'more' : 'hadith', books: narrow ? 'more' : 'books' }[top] || top;
+  return { letter: 'lessons', alphabet: 'lessons', tajweed: 'lessons', lesson: 'lessons', alippe: 'lessons', practice: 'lessons',
+    read: 'quran', mushaf: 'quran', qpage: 'quran', hifz: 'quran', zikr: 'namaz', dua: 'namaz',
+    book: 'more', books: 'more', names: 'more', calendar: 'more', achievements: 'more', progress: 'more', hadith: 'more', start: 'more' }[top] || top;
+}
+/* Четыре раздела-«подпроекта» и их подразделы: строка вкладок сверху страницы.
+   Показывается только на главных страницах подразделов; во вложенных (урок, сура, страница) — кнопка «назад». */
+const SUBNAV = {
+  lessons: [['#/lessons', 'Уроки', 'books', /^(lessons|alippe)$/], ['#/alphabet', 'Алфавит', 'abc', /^alphabet(\/\w+)?$/], ['#/tajweed', 'Таджвид', 'palette', /^tajweed$/], ['#/practice', 'Тренажёры', 'target', /^practice$/]],
+  quran: [['#/quran', 'Суры', 'quran', /^quran(\/(juz|learn))?$/], ['#/quran/pages', 'Страницы', 'book', /^quran\/pages$/], ['#/hifz', 'Заучивание', 'brain', /^hifz(\/all)?$/]],
+  namaz: [['#/namaz', 'Время', 'mosque', /^namaz(\/month)?$/], ['#/zikr', 'Азкары', 'zikr', /^zikr(\/(morning|evening))?$/], ['#/dua', 'Дуа', 'pray', /^dua(\/\w+)?$/], ['#/zikr/tasbih', 'Тасбих', 'tap', /^zikr\/tasbih$/]],
+  more: [['#/hadith', 'Хадисы', 'quote', /^hadith(\/\d+)?$/], ['#/names', '99 имён', 'starcrescent', /^names(\/\w+)?$/], ['#/books', 'Книги', 'library', /^books$/], ['#/calendar', 'Календарь', 'night', /^calendar(\/-?\d+)?$/]]
+};
+function drawSubnav(sect, hash) {
+  const wrap = $('#subnav-wrap'); if (!wrap) return;
+  const items = SUBNAV[sect] || [], cur = items.find(it => it[3].test(hash));
+  wrap.hidden = !cur; document.body.classList.toggle('has-sub', !!cur);
+  if (cur) $('#subnav').innerHTML = items.map(it => `<a href="${it[0]}" class="${it === cur ? 'on' : ''}">${stk(it[2], 'xs')}<span>${it[1]}</span></a>`).join('');
 }
 /* Разделы меню запоминают, где вы были: вернулись в раздел — та же страница на том же месте.
    Повторное нажатие на раздел, в котором вы уже находитесь, ведёт в его начало. */

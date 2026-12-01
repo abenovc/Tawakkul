@@ -43,18 +43,14 @@ route(/^quran(?:\/(juz|pages|learn))?$/, (root, tab = 'all') => {
   root.innerHTML = `
   <section class="q-hero">
     <div class="qh-text"><div class="eyebrow">Священный Коран</div><h1>Коран</h1>
-      <p>Все 114 сур: чтение по аятам с переводом смыслов Э. Кулиева и транскрипцией на казахском, а также мусхаф из 604 страниц — как печатный. Цвета таджвида и семь чтецов.</p>
-      <div class="row">${last ? `<a class="btn gold" href="#/quran/${last.n}/${P.qlast.a}">${ic('play')} Продолжить: ${esc(last.name)}, ${P.qlast.a}</a>` : `<a class="btn gold" href="#/quran/1">${ic('play')} Начать с Аль-Фатихи</a>`}
-        ${window.T.goalPill('q')}<a class="btn ghost" href="${pageHref(P.mpage || P.qpage || 1)}">${ic('book')} Мусхаф${P.mpage ? ', стр. ' + P.mpage : ' по страницам'}</a></div>
+      <p>114 сур и 604 страницы мусхафа — с переводом смыслов Э. Кулиева, транскрипцией и семью чтецами.</p>
+      <div class="row">${last ? `<a class="btn gold" href="#/quran/${last.n}/${P.qlast.a}">${ic('play')} Продолжить: ${esc(last.name)}, ${P.qlast.a}</a>` : `<a class="btn gold" href="#/quran/1">${ic('play')} Начать с Аль-Фатихи</a>`}${window.T.goalPill('q')}</div>
     </div>
     <div class="qh-art" aria-hidden="true"><div class="qh-rose"><span>القرآن الكريم</span></div></div>
   </section>
-  <div class="q-bar">
-    <label class="q-search">${ic('search')}<input id="qs" type="search" placeholder="Сура: номер или название · страница: «стр 50»" autocomplete="off"></label>
-    <form class="q-page" id="qpage"><span>Страница</span><input type="number" min="1" max="${NPAGES}" inputmode="numeric" placeholder="1–604" aria-label="Номер страницы"><button class="btn sm">Открыть</button></form>
-  </div>
-  <div class="seg q-tabs" id="qtab">${[['all', 'Суры'], ['juz', 'Джузы'], ['pages', 'Страницы'], ['learn', 'Учебные суры']].map(([k, n]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</div>
-  ${P.qbm.length ? `<div class="bm-list" style="margin-bottom:18px">${P.qbm.map(k => { const [s, a] = k.split(':'); const x = SUR[s - 1]; return `<a class="bm-chip" href="#/quran/${s}/${a}">${ic('bookmarked')}<b>${esc(x.name)}</b><span>${s}:${a}</span></a>`; }).join('')}</div>` : ''}
+  <label class="q-search q-main-search">${ic('search')}<input id="qs" type="search" placeholder="Номер суры или страницы, название" autocomplete="off" enterkeyhint="search"></label>
+  ${tab === 'pages' ? '' : `<div class="seg q-tabs" id="qtab">${[['all', 'Суры'], ['juz', 'Джузы'], ['learn', 'Пословно']].map(([k, n]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</div>`}
+  ${P.qbm.length && tab !== 'pages' ? `<div class="bm-list" style="margin-bottom:18px">${P.qbm.map(k => { const [s, a] = k.split(':'); const x = SUR[s - 1]; return `<a class="bm-chip" href="#/quran/${s}/${a}">${ic('bookmarked')}<b>${esc(x.name)}</b><span>${s}:${a}</span></a>`; }).join('')}</div>` : ''}
   <div id="qhit"></div><div id="qlist"></div>`;
   const list = $('#qlist');
   const card = s => `<a class="sura" href="#/quran/${s.n}" data-q="${esc((s.n + ' ' + s.name + ' ' + s.ru + ' ' + s.ar).toLowerCase())}">${star(s.n)}
@@ -69,7 +65,8 @@ route(/^quran(?:\/(juz|pages|learn))?$/, (root, tab = 'all') => {
         for (let p = from; p <= to; p++) h += `<a href="${pageHref(p)}" class="${P.mpage === p ? 'on' : ''}" title="${esc(SUR[PAGES[p - 1][0] - 1].name)} ${PAGES[p - 1].join(':')}">${p}</a>`;
         h += '</div></div>';
       }
-      list.innerHTML = `<div class="z-bar"><span class="small muted">Открывать страницы как</span><div class="seg sm-seg" id="pview">${[['mushaf', 'Мусхаф'], ['text', 'Текст с переводом']].map(([v, n]) => `<button data-v="${v}" class="${(S.pview || 'mushaf') === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>` + h;
+      const cp = P.mpage || P.qpage;
+      list.innerHTML = `<div class="z-bar">${cp ? `<a class="btn sm" href="${pageHref(cp)}">${ic('play')} Продолжить: стр. ${cp}</a>` : ''}<span class="spacer"></span><span class="small muted">Открывать как</span><div class="seg sm-seg" id="pview">${[['mushaf', 'Мусхаф'], ['text', 'Текст с переводом']].map(([v, n]) => `<button data-v="${v}" class="${(S.pview || 'mushaf') === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>` + h;
       $$('#pview button').forEach(b => b.onclick = () => { S.pview = b.dataset.v; saveS(); draw(); });
     }
     else if (tab === 'learn') list.innerHTML = `<div class="tip" style="margin-bottom:16px">Эти суры есть в режиме <b>«пословно»</b>: у каждого слова — перевод, транскрипция и голос чтеца. Удобно учить наизусть и разбирать смысл.</div>
@@ -78,13 +75,23 @@ route(/^quran(?:\/(juz|pages|learn))?$/, (root, tab = 'all') => {
   };
   draw();
   $$('#qtab button').forEach(b => b.onclick = () => { location.hash = '#/quran' + (b.dataset.t === 'all' ? '' : '/' + b.dataset.t); });
-  $('#qpage').onsubmit = e => { e.preventDefault(); const p = +$('#qpage input').value; if (p >= 1 && p <= NPAGES) location.hash = pageHref(p); else toast('Введите номер страницы от 1 до 604'); };
+  const hitCard = (h, icon, eb, t, sub) => `<a class="card cont-card q-hitc" href="${h}">${stk(icon, 'md')}<div><div class="eyebrow">${eb}</div><h3>${t}</h3><span class="small muted">${sub}</span></div>${ic('right', 'go')}</a>`;
   $('#qs').oninput = e => {
-    const q = e.target.value.trim().toLowerCase(), pg = pageNum(q);
-    $('#qhit').innerHTML = pg ? `<a class="card cont-card" href="${pageHref(pg)}" style="margin-bottom:14px">${stk('quran', 'md')}<div><div class="eyebrow">Мусхаф</div><h3>Страница ${pg}</h3><span class="small muted">${esc(SUR[PAGES[pg - 1][0] - 1].name)}, аят ${PAGES[pg - 1][1]} · джуз ${juzOfPage(pg)}</span></div>${ic('right', 'go')}</a>` : '';
+    const q = e.target.value.trim().toLowerCase().replace(/ё/g, 'е');
+    const sa = q.match(/^(\d{1,3})\s*[:.]\s*(\d{1,3})$/), sm = q.match(/^(?:сура|суре|сүре|surah?)\s*(\d{1,3})$/), pe = pageNum(q), bare = /^\d{1,3}$/.test(q) ? +q : 0;
+    const hits = [];
+    if (sa) { const x = SUR[+sa[1] - 1], a = +sa[2]; if (x && a >= 1 && a <= x.ayahs) hits.push(hitCard(`#/quran/${x.n}/${a}`, 'quran', 'Аят', `${esc(x.name)}, аят ${a}`, `Сура ${x.n} · ${esc(x.ru)}`)); }
+    const sn = sm ? +sm[1] : pe ? 0 : bare;
+    if (sn >= 1 && sn <= SUR.length) { const x = SUR[sn - 1]; hits.push(hitCard(`#/quran/${sn}`, 'quran', 'Сура ' + sn, `${esc(x.name)} <span class="muted">— ${esc(x.ru)}</span>`, `${ayahs(x.ayahs)} · ${place(x)} · стр. ${x.pages[0]}`)); }
+    const pg = pe || (!sm && bare <= NPAGES ? bare : 0);
+    if (pg >= 1) { const [ps, pa] = PAGES[pg - 1]; hits.push(hitCard(pageHref(pg), 'book', 'Страница ' + pg, `Страница ${pg} из ${NPAGES}`, `${esc(SUR[ps - 1].name)}, аят ${pa} · джуз ${juzOfPage(pg)}`)); }
+    const num = !!(sa || sm || pe || bare);
+    $('#qhit').innerHTML = hits.length ? `<div class="q-hits">${hits.join('')}</div>` : num ? '<p class="empty">Такого номера нет: суры — от 1 до 114, страницы — от 1 до 604, аят — «2:255».</p>' : '';
+    list.hidden = num;
+    if (num) return;
     if (tab !== 'all') { tab = 'all'; $$('#qtab button').forEach(x => x.classList.toggle('on', x.dataset.t === 'all')); draw(); }
-    let n = 0; $$('.sura', list).forEach(a => { const ok = !q || pg || a.dataset.q.includes(q); a.hidden = !ok || (pg && false); n += ok; });
-    $('#qnone').hidden = n > 0 || pg;
+    let n = 0; $$('.sura', list).forEach(a => { const ok = !q || a.dataset.q.includes(q); a.hidden = !ok; n += ok; });
+    $('#qnone').hidden = n > 0;
   };
 });
 

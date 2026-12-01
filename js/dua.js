@@ -19,10 +19,9 @@ async function playQ(id, btn) {
 
 route(/^dua(?:\/(\w+))?$/, (root, cat = 'all') => {
   root.innerHTML = `
-    <div class="page-head zhead"><div class="ph-text"><div class="eyebrow">Зикр</div><h1>Дуа на разные случаи</h1>
+    <div class="page-head zhead"><div class="ph-text"><div class="eyebrow">Намаз и поклонение</div><h1>Дуа на разные случаи</h1>
       <p>Короткие мольбы Пророка ﷺ и из Корана — перед сном, едой, в дорогу, в трудности. Выберите случай или найдите по слову.</p></div><div class="ph-art">${stk('pray', 'sticker xl')}</div></div>
-    <div class="z-bar"><div class="seg z-tabs">${[['zikr/morning', 'Утро', 'sun'], ['zikr/evening', 'Вечер', 'night'], ['zikr/tasbih', 'Тасбих', 'tap'], ['dua', 'Дуа', 'pray']].map(([h, n, i]) => `<a href="#/${h}" class="${h === 'dua' ? 'on' : ''}">${stk(i, 'xs')} ${n}</a>`).join('')}</div>
-      <span class="spacer"></span><label class="toggle"><input type="checkbox" id="d-tl" ${S.dtl ? 'checked' : ''}> Транскрипция</label></div>
+    <div class="z-bar"><span class="spacer"></span><label class="toggle"><input type="checkbox" id="d-tl" ${S.dtl ? 'checked' : ''}> Транскрипция</label></div>
     <label class="q-search d-search">${ic('search')}<input id="d-q" type="search" placeholder="Например: сон, еда, дорога, болезнь, родители" autocomplete="off"></label>
     <div class="d-cats">${[['all', 'Все', 'list'], ...CATS, ['fav', 'Избранное', 'bookmark']].map(([k, n, i]) => `<a href="#/dua${k === 'all' ? '' : '/' + k}" class="d-cat ${k === cat ? 'on' : ''}">${stk(i, 'sm')}<span>${n}</span></a>`).join('')}</div>
     <div class="d-list ${S.dtl ? '' : 'no-tl'}" id="d-list"></div>`;

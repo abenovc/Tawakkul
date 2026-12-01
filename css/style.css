@@ -1784,3 +1784,59 @@ a.qa-k { text-decoration: none; }
 .onb-tips { list-style: none; padding: 0; margin: 14px 0 20px; display: grid; gap: 12px; }
 .onb-tips li { display: flex; gap: 12px; align-items: flex-start; line-height: 1.5; font-size: 15px; }
 @media (max-width: 600px) { .onb { align-items: flex-end; padding: 0; } .onb-card { border-radius: 24px 24px 0 0; max-height: 92dvh; padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); } .onb-top h2 { font-size: 21px; } .onb-o { padding: 12px; } }
+
+/* ---------- разделы-«подпроекты»: строка подразделов ---------- */
+.subnav-wrap { max-width: 1200px; margin: 0 auto; padding: 20px 20px 0; }
+body.has-sub main { padding-top: 18px; }
+.subnav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; width: fit-content; max-width: 100%; }
+.subnav::-webkit-scrollbar { display: none; }
+.subnav a { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 16px; border-radius: 12px; text-decoration: none; color: var(--muted); font-weight: 700; font-size: 15px; white-space: nowrap; flex-shrink: 0; transition: color .15s, background .15s; }
+.subnav a:hover { color: var(--ink); }
+.subnav a .stk { width: 22px; height: 22px; }
+.subnav a.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+@media (max-width: 640px) {
+  .subnav-wrap { padding: 12px 14px 0; }
+  body.has-sub main { padding-top: 14px; }
+  .subnav { width: 100%; }
+  .subnav a { flex: 1 1 0; min-width: 0; padding: 9px 4px; font-size: 14px; gap: 5px; }
+  .subnav a .stk { width: 18px; height: 18px; }
+}
+@media (max-width: 440px) { .subnav a .stk { display: none; } }
+
+/* ---------- каталог разделов: сетка иконок ---------- */
+.dir { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+.dir-g { padding: 14px 12px 10px; }
+.dir-g h3 { font-family: var(--f-body, inherit); font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 6px 6px; }
+.dir-items { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+.dir-i { flex-direction: column; justify-content: flex-start; gap: 7px; padding: 10px 2px 8px; text-align: center; }
+.dir-i b { font-size: 12.5px; font-weight: 700; line-height: 1.25; }
+.dir-i .stk.md { width: 46px; height: 46px; }
+@media (max-width: 640px) { .dir { grid-template-columns: 1fr; gap: 10px; } }
+
+/* ---------- Коран: поиск и результаты ---------- */
+.q-main-search { width: 100%; margin-bottom: 14px; }
+.q-hits { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.q-hits .q-hitc { margin: 0; }
+.q-hitc h3 .muted { font-weight: 500; }
+
+/* ---------- телефон: меньше шума ---------- */
+@media (max-width: 640px) {
+  .page-head { margin-bottom: 16px; }
+  .page-head .ph-art { display: none; }
+  .page-head h1 { font-size: 27px; margin-bottom: 6px; }
+  .page-head p { font-size: 14.5px; line-height: 1.5; }
+  .q-hero { padding: 20px 18px; margin-bottom: 14px; }
+  .q-hero h1 { font-size: 30px; margin-bottom: 4px; }
+  .q-hero p { font-size: 14.5px; margin-bottom: 12px; }
+  .section { margin-top: 26px; }
+}
+@media (max-width: 640px) {
+  .section-first .quick { grid-template-columns: 1fr; gap: 8px; }
+  .section-first .qtile { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; column-gap: 14px; row-gap: 8px; min-height: 0; padding: 12px 14px; }
+  .section-first .qtile .stk { width: 44px; height: 44px; }
+  .section-first .qtile b { font-size: 16px; }
+  .section-first .qtile br { display: none; }
+  .section-first .qtile span { display: block; font-size: 13px; }
+  .section-first .qtile .bar { grid-column: 2; margin: 0; }
+  .daily .dz > p.small { display: none; }
+}

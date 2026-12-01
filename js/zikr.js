@@ -25,7 +25,7 @@ const arOf = z => z.ar || quranText(z);
 const doneOf = part => { const c = counts(part), L = listFor(part); return L.filter(z => (c[z.id] || 0) >= z.n).length; };
 window.T.azkarDone = part => [doneOf(part), listFor(part).length];
 
-const tabs = active => `<div class="seg z-tabs">${[['m', 'Утро', 'sun', '#/zikr/morning'], ['e', 'Вечер', 'night', '#/zikr/evening'], ['t', 'Тасбих', 'tap', '#/zikr/tasbih'], ['d', 'Дуа', 'pray', '#/dua']].map(([k, n, i, h]) => `<a href="${h}" class="${active === k ? 'on' : ''}">${stk(i, 'xs')} ${n}</a>`).join('')}</div>`;
+const tabs = active => `<div class="seg z-tabs">${[['m', 'Утро', 'sun', '#/zikr/morning'], ['e', 'Вечер', 'night', '#/zikr/evening']].map(([k, n, i, h]) => `<a href="${h}" class="${active === k ? 'on' : ''}">${stk(i, 'xs')} ${n}</a>`).join('')}</div>`;
 
 /* ================= азкары ================= */
 route(/^zikr(?:\/(morning|evening))?$/, (root, w) => {
@@ -135,7 +135,6 @@ route(/^zikr\/tasbih$/, root => {
   const dayTotal = () => (T.days && T.days[today()]) || 0;
   root.innerHTML = `
     <div class="page-head compact"><div class="ph-text"><div class="eyebrow">Зикр</div><h1>Тасбих</h1><p>Выберите зикр и нажимайте на большую кнопку (или пробел). Круг замыкается, когда набрано нужное число.</p></div><div class="ph-art">${stk('tap', 'sticker xl')}</div></div>
-    <div class="z-bar">${tabs('t')}</div>
     <div class="tb-chips" id="tb-chips">${TB.map(t => `<button data-id="${t.id}" class="${t.id === cur.id ? 'on' : ''}"><span lang="ar">${t.ar}</span><small>${esc(t.ru)} · ${t.n}</small></button>`).join('')}</div>
     <div class="tb-main card">
       <div class="tb-ar" id="tb-ar" lang="ar"></div>

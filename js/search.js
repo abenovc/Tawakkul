@@ -47,8 +47,16 @@ function iconHtml(i) {
 function search(q) {
   const n = norm(q), a = strip(q.trim());
   if (!n && !a) return [];
-  const pg = window.T.pageNum ? window.T.pageNum(q) : 0;
-  if (pg) { const [s0, a0] = window.PAGES[pg - 1]; return [{ type: 'Мусхаф', t: 'Страница ' + pg, sub: window.SURAHS[s0 - 1].name + ', аят ' + a0, h: '#/mushaf/' + pg, icon: 'stk:quran' }, { type: 'Текст', t: 'Страница ' + pg + ' с переводом', sub: window.SURAHS[s0 - 1].name + ', аят ' + a0, h: '#/qpage/' + pg, icon: 'stk:book' }]; }
+  const qq = q.trim().toLowerCase(), SU = window.SURAHS, PG = window.PAGES;
+  const sa = qq.match(/^(\d{1,3})\s*[:.]\s*(\d{1,3})$/), pe = window.T.pageNum ? window.T.pageNum(qq) : 0, bare = /^\d{1,3}$/.test(qq) ? +qq : 0;
+  if (sa || pe || bare) {
+    const out = [], ph = p => (window.T.S.pview === 'text' ? '#/qpage/' : '#/mushaf/') + p;
+    if (sa) { const x = SU[+sa[1] - 1], ay = +sa[2]; if (x && ay >= 1 && ay <= x.ayahs) out.push({ type: 'Аят', t: x.name + ', аят ' + ay, sub: 'Сура ' + x.n + ' · ' + x.ru, h: '#/quran/' + x.n + '/' + ay, icon: 'stk:quran' }); }
+    if (!pe && bare >= 1 && bare <= SU.length) { const x = SU[bare - 1]; out.push({ type: 'Сура', t: bare + '. ' + x.name, sub: x.ru + ' · стр. ' + x.pages[0], h: '#/quran/' + bare, icon: 'stk:quran' }); }
+    const pg = pe || (bare <= PG.length ? bare : 0);
+    if (pg >= 1) { const [s0, a0] = PG[pg - 1]; out.push({ type: 'Страница', t: 'Страница ' + pg, sub: SU[s0 - 1].name + ', аят ' + a0, h: ph(pg), icon: 'stk:book' }); }
+    return out;
+  }
   const words = n.split(' ').filter(Boolean);
   const isAr = /[؀-ۿ]/.test(q);
   const res = [];
@@ -101,5 +109,5 @@ document.addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); box && !box.hidden ? close() : open(); }
   else if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && (!box || box.hidden)) { e.preventDefault(); open(); }
 });
-window.T.openSearch = open;
+window.T.openSearch = open; window.T.searchFn = search;
 })();
