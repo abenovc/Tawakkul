@@ -180,13 +180,15 @@ route(/^more$/, root => {
     ['#/alphabet', 'abc', 'Алфавит', '28 букв со звуком'], ['#/tajweed', 'palette', 'Таджвид', 'Правила с примерами'],
     ['#/progress', 'chart', 'Прогресс и настройки', 'Цели, статистика, тема, резервная копия'], ['#/zikr/tasbih', 'tap', 'Тасбих', 'Счётчик зикров']
   ];
-  root.innerHTML = `<div class="page-head compact"><div class="ph-text"><div class="eyebrow">Tawakkul</div><h1>Все разделы</h1></div></div>
-    <div class="more-grid">${T.map(([h, i, n, d]) => `<a class="more-t" href="${h}">${stk(i, 'md')}<div><b>${n}</b><span>${d}</span></div>${ic('right', 'go')}</a>`).join('')}</div>
+  root.innerHTML = `<div class="page-head compact"><div class="ph-text"><div class="eyebrow">Tawakkul</div><h1>Все разделы</h1><p>Всё, что есть в приложении, по темам. Не нашли — воспользуйтесь поиском.</p></div></div>
+    <label class="q-search more-search" id="more-search">${ic('search')}<input placeholder="Найти: сура, страница, дуа, буква, урок…" readonly></label>
+    ${window.T.directory()}
     <div class="card section"><div class="card-h">${stk('palette', 'md')}<div><h3>Фон приложения</h3><p class="small muted">Обычный, узор, рисованные картины или фотографии святых мест и мечетей.</p></div></div>${window.T.bgPicker()}
       <p class="small muted bg-credits" style="margin:10px 0 0">Рисованные фоны нарисованы для Tawakkul. Фото: ${(window.BACKGROUNDS || []).filter(b => !b.art).map(b => `${esc(b.title)} — <a href="${b.page}" target="_blank" rel="noopener">${esc(b.artist || 'автор')}</a>, ${b.licenseUrl ? `<a href="${b.licenseUrl}" target="_blank" rel="noopener">${esc(b.license)}</a>` : esc(b.license)}`).join('; ')}. Wikimedia Commons. Изображений пророков нет — в исламе их изображать запрещено.</p></div>
     ${standalone() ? '' : `<div class="card install section">${stk('download', 'md')}<div><h3>Установить как приложение</h3>
       <p class="small muted" style="margin:0">${isIOS ? 'В Safari нажмите «Поделиться» <b>⎋</b>, затем «На экран „Домой“». Tawakkul откроется как приложение — на весь экран и без интернета.' : 'Tawakkul можно поставить на телефон или компьютер: иконка на главном экране, запуск на весь экран, работа без интернета.'}</p></div>
       ${isIOS ? '' : '<button class="btn" id="inst">Установить</button>'}</div>`}`;
+  $('#more-search').onclick = () => window.T.openSearch();
   const ib = $('#inst');
   if (ib) ib.onclick = async () => {
     if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === 'accepted') toast('Приложение установлено. Машааллах!', 'sparkles'); installEvt = null; }

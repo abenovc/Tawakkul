@@ -14,12 +14,13 @@ function build() {
    ['Формы букв', '#/alphabet/forms', 'puzzle', 'начало середина конец'], ['Места выхода звуков', '#/alphabet/zones', 'tongue', 'махрадж махраджи'],
    ['Уроки', '#/lessons', 'books', 'курс'], ['Таджвид', '#/tajweed', 'palette', 'правила'], ['Коран', '#/quran', 'quran', 'суры коран мусхаф чтение'], ['Пословный разбор сур', '#/quran/learn', 'book', 'чтение пословно'],
    ['Курс по учебнику', '#/alippe', 'books', 'тобашев әліппе алиппе учебник книга курс'], ['Книги', '#/books', 'notebook', 'библиотека pdf читать'],
-   ['Практика', '#/practice', 'target', 'тренажеры тест'], ['Утренние азкары', '#/zikr/morning', 'sun', 'зикр азкар утро дуа'], ['Вечерние азкары', '#/zikr/evening', 'night', 'зикр азкар вечер дуа'], ['Тасбих', '#/zikr/tasbih', 'tap', 'зикр счетчик четки субханаллах'], ['Хадисы', '#/hadith', 'quote', 'сунна пророк хадис'], ['Прогресс и настройки', '#/progress', 'chart', 'профиль голос тема цель']]
+   ['Практика', '#/practice', 'target', 'тренажеры тест'], ['Утренние азкары', '#/zikr/morning', 'sun', 'зикр азкар утро дуа'], ['Вечерние азкары', '#/zikr/evening', 'night', 'зикр азкар вечер дуа'], ['Тасбих', '#/zikr/tasbih', 'tap', 'зикр счетчик четки субханаллах'], ['Дуа на разные случаи', '#/dua', 'pray', 'дуа мольба молитва сон еда дорога болезнь родители'], ['Хадисы', '#/hadith', 'quote', 'сунна пророк хадис'], ['Прогресс и настройки', '#/progress', 'chart', 'профиль голос тема цель']]
     .forEach(([t, h, icon, k]) => add('Раздел', t, '', h, k, 'stk:' + icon));
   window.LETTERS.forEach(l => add('Буква', l.name + ' · ' + l.tr, l.sound, '#/letter/' + l.id, l.c + ' ' + l.ar, l.c));
   (window.ALIPPE || []).forEach(p => p.lessons.forEach(l => add('Учебник ' + l.id.replace('-', '.'), l.title, l.kz + ' · стр. ' + l.page, '#/alippe/' + l.id, '', 'stk:' + p.stk)));
   (window.BOOKS || []).forEach(b => add('Книга', b.title, (b.ru ? b.ru + ' · ' : '') + b.author, '#/book/' + b.id, '', 'stk:notebook'));
   (window.HADITH || []).forEach((h, i) => add('Хадис', h.ru.slice(0, 90), h.src, '#/hadith/' + (i + 1), h.ar, 'stk:quote'));
+  (window.DUA || []).forEach(d => add('Дуа', d.title, d.ru.slice(0, 80), '#/dua/' + d.c, d.ar, 'stk:pray'));
   (window.AZKAR || []).forEach(z => add('Зикр', z.title, z.n + ' раз · ' + (z.when === 'e' ? 'вечер' : z.when === 'm' ? 'утро' : 'утро и вечер'), '#/zikr/' + (z.when === 'e' ? 'evening' : 'morning'), z.ar || '', 'stk:zikr'));
   window.LESSONS.forEach(l => add('Урок ' + l.n, l.title, '~' + l.min + ' мин', '#/lesson/' + l.n, l.short, l.icon));
   (window.TAJWEED || []).forEach(g => g.items.forEach(r => add('Таджвид', r.name, g.group, '#/tajweed#' + r.id, r.ar, 'dot:' + r.color)));

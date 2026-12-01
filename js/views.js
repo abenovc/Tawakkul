@@ -40,9 +40,15 @@ route(/^$/, root => {
   const bk = A.bookById(window.ALIPPE_BOOK);
   const hj = hijri();
   const ql = P.qlast && window.SURAHS[P.qlast.s - 1];
+  const showHero = !S.focus || S.focus === 'learn' || S.focus === 'all';
 
   root.innerHTML = `${window.T.prayerWidget ? window.T.prayerWidget() : ''}
-  <section class="hero">
+  <section class="section-first">
+    <div class="sec-head"><h2>Главное для вас</h2><span class="spacer"></span><a href="#/start" class="link-more">Изменить ${ic('right')}</a></div>
+    <div class="quick">${window.T.focusTiles()}</div>
+  </section>
+  ${showHero ? `
+  <section class="hero section">
     <div class="hero-grid">
       <div class="hero-text">
         <span class="hero-badge">${stk('starcrescent', 'xs')} Путь к чтению Корана</span>
@@ -64,23 +70,15 @@ route(/^$/, root => {
         ${[1, 2, 3, 4].map(k => `<span class="orn o${k}" aria-hidden="true">${ORN}</span>`).join('')}
       </div>
     </div>
-  </section>
-
-  <section class="quick">
-    <a class="qtile main" href="#/alippe/${na.id}">${stk('books', 'md')}<div><b>${aDone ? 'Продолжить урок' : 'Начать обучение'}</b><br><span>${esc(na.title)} · урок ${A.ALL.indexOf(na) + 1} из ${aTotal}</span></div><div class="bar"><i style="width:${aDone / aTotal * 100}%"></i></div></a>
-    <a class="qtile" href="${ql ? '#/quran/' + ql.n + '/' + P.qlast.a : '#/quran'}">${stk('quran', 'md')}<div><b>${ql ? 'Продолжить чтение' : 'Читать Коран'}</b><br><span>${ql ? esc(ql.name) + ', аят ' + P.qlast.a : 'Все 114 сур с переводом и чтецами'}</span></div></a>
-    <a class="qtile" href="#/alphabet">${stk('abc', 'md')}<div><b>Алфавит</b><br><span>28 букв со звуком · выучено ${lettersDone()}</span></div><div class="bar"><i style="width:${lettersDone() / 28 * 100}%"></i></div></a>
-    <a class="qtile goals-tile" href="#/progress"><div><b>Цели дня</b><br><span>${streak()} ${plural(streak(), 'день', 'дня', 'дней')} подряд</span></div>
-      <div class="mini-goals">${[['all', 'Занятия'], ['q', 'Коран'], ['b', 'Книги']].map(([k, n]) => { const m = window.T.minutesOf(k), g = window.T.goalOf(k); return `<div class="mg"><span class="mg-r">${ring(m / g, 40, 5)}<i>${m}</i></span><small>${n}<br>${m}/${g} мин</small></div>`; }).join('')}</div></a>
-  </section>
+  </section>` : ''}
 
   <section class="section">
     <div class="sec-head"><h2>Каждый день</h2></div>
     <div class="daily">
       <div class="card dz">${stk('zikr', 'md')}<h3>Утренние и вечерние азкары</h3><p class="small muted" style="margin:0">Защита и поминание Аллаха — со счётчиком повторений.</p>
         ${[['m', 'morning', 'Утро', 'sun'], ['e', 'evening', 'Вечер', 'night']].map(([k, r, n, i]) => { const [d, t] = window.T.azkarDone(k); return `<a class="dz-part" href="#/zikr/${r}"><span class="zp-r">${window.T.ringSvg(d / t, 'zring')}<i>${d}</i></span><span>${n}</span><small class="muted">${d} из ${t}</small>${ic('right')}</a>`; }).join('')}</div>
-      <a class="card dz" href="#/zikr/tasbih">${stk('tap', 'md')}<h3>Тасбих</h3><p class="small muted" style="margin:0">СубханаЛлах, Альхамдулиллях, Аллаху акбар и другие зикры — нажимайте и считайте.</p>
-        <span class="small" style="margin-top:auto">Сегодня: <b>${(P.tasbih && P.tasbih.days && P.tasbih.days[window.T.today()]) || 0}</b> ${ic('right')}</span></a>
+<a class="card qtile goals-tile" href="#/progress"><div><b>Цели дня</b><br><span>${streak()} ${plural(streak(), 'день', 'дня', 'дней')} подряд</span></div>
+      <div class="mini-goals">${[['all', 'Занятия'], ['q', 'Коран'], ['b', 'Книги']].map(([k, n]) => { const m = window.T.minutesOf(k), g = window.T.goalOf(k); return `<div class="mg"><span class="mg-r">${ring(m / g, 40, 5)}<i>${m}</i></span><small>${n}<br>${m}/${g} мин</small></div>`; }).join('')}</div></a>
       ${(() => { const { i, h } = window.T.hadithOfDay(); return `<a class="card hd-day" href="#/hadith/${i + 1}"><div class="row">${stk('quote', 'sm')}<div class="eyebrow" style="margin:0">Хадис дня</div></div>
         <div class="hd-ar" lang="ar">${esc(h.ar.length > 90 ? h.ar.slice(0, h.ar.indexOf('،', 40) > 0 ? h.ar.indexOf('،', 40) : 90) + '…' : h.ar)}</div><p class="hd-ru">«${esc(h.ru)}»</p><span class="small muted">${esc(h.src)} · все хадисы ${ic('right')}</span></a>`; })()}
     </div>
@@ -127,15 +125,8 @@ route(/^$/, root => {
   </section>
 
   <section class="section">
-    <div class="sec-head"><h2>Что ещё есть на сайте</h2><span class="spacer"></span><a href="#/more" class="link-more">Все разделы ${ic('right')}</a></div>
-    <div class="grid g3">
-      <a class="pcard" href="#/hifz"><div class="pi">${stk('brain', 'sticker lg')}</div><h3>Заучивание сур</h3><p>Слушайте и повторяйте, скрывайте слова, проверяйте себя — аят за аятом.</p></a>
-      <a class="pcard" href="#/names"><div class="pi">${stk('starcrescent', 'sticker lg')}</div><h3>99 имён Аллаха</h3><p>Значения, озвучка, карточки для запоминания и тест.</p></a>
-      <a class="pcard" href="#/calendar"><div class="pi">${stk('night', 'sticker lg')}</div><h3>Исламский календарь</h3><p>Месяцы хиджры, праздники, памятные ночи и дни желательного поста.</p></a>
-      <a class="pcard" href="#/achievements"><div class="pi">${stk('trophy', 'sticker lg')}</div><h3>Достижения</h3><p>Получено ${window.T.achSummary ? window.T.achSummary().join(' из ') : ''} — за учёбу, чтение Корана и зикр.</p></a>
-      <a class="pcard" href="#/quran/learn"><div class="pi">${stk('book', 'sticker lg')}</div><h3>Пословный разбор сур</h3><p>14 сур, где у каждого слова есть перевод, транскрипция и голос чтеца.</p></a>
-      <a class="pcard" href="#/practice"><div class="pi">${stk('target', 'sticker lg')}</div><h3>Тренажёры</h3><p>Звук → буква, похожие звуки, формы букв, слова на слух и карточки.</p></a>
-    </div>
+    <div class="sec-head"><h2>Все разделы</h2><span class="spacer"></span><a href="#/start" class="link-more">Как пользоваться ${ic('right')}</a></div>
+    ${window.T.directory()}
   </section>`;
   $('#day-play').onclick = e => Sound.play(URL.ayah(+vs, +va), e.currentTarget);
   let tk = 0;

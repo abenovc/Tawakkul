@@ -25,7 +25,7 @@ const arOf = z => z.ar || quranText(z);
 const doneOf = part => { const c = counts(part), L = listFor(part); return L.filter(z => (c[z.id] || 0) >= z.n).length; };
 window.T.azkarDone = part => [doneOf(part), listFor(part).length];
 
-const tabs = active => `<div class="seg z-tabs">${[['m', 'Утро', 'sun'], ['e', 'Вечер', 'night'], ['t', 'Тасбих', 'tap']].map(([k, n, i]) => `<a href="#/zikr/${k === 'm' ? 'morning' : k === 'e' ? 'evening' : 'tasbih'}" class="${active === k ? 'on' : ''}">${stk(i, 'xs')} ${n}</a>`).join('')}</div>`;
+const tabs = active => `<div class="seg z-tabs">${[['m', 'Утро', 'sun', '#/zikr/morning'], ['e', 'Вечер', 'night', '#/zikr/evening'], ['t', 'Тасбих', 'tap', '#/zikr/tasbih'], ['d', 'Дуа', 'pray', '#/dua']].map(([k, n, i, h]) => `<a href="${h}" class="${active === k ? 'on' : ''}">${stk(i, 'xs')} ${n}</a>`).join('')}</div>`;
 
 /* ================= азкары ================= */
 route(/^zikr(?:\/(morning|evening))?$/, (root, w) => {

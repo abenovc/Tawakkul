@@ -364,7 +364,7 @@ function render() {
 function sectOf(h) {
   const top = (h || '').replace(/^#\/?/, '').split('/')[0] || 'home', narrow = window.innerWidth < 960;
   return { letter: 'lessons', alphabet: 'lessons', tajweed: 'lessons', lesson: 'lessons', alippe: 'lessons', book: narrow ? 'more' : 'books', read: 'quran', mushaf: 'quran', qpage: 'quran', hifz: 'quran',
-    names: 'more', calendar: 'more', achievements: 'more', practice: 'more', progress: 'more', hadith: narrow ? 'more' : 'hadith', books: narrow ? 'more' : 'books' }[top] || top;
+    dua: 'zikr', names: 'more', calendar: 'more', achievements: 'more', practice: 'more', progress: 'more', hadith: narrow ? 'more' : 'hadith', books: narrow ? 'more' : 'books' }[top] || top;
 }
 /* Разделы меню запоминают, где вы были: вернулись в раздел — та же страница на том же месте.
    Повторное нажатие на раздел, в котором вы уже находитесь, ведёт в его начало. */
