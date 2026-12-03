@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Tawakkul: михраб, раскрытый мусхаф на рехале и звезда руб аль-хизб. Иконки: tools/app_icons.sh -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#137a60"/><stop offset="1" stop-color="#073329"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".45" r=".42"><stop offset="0" stop-color="#3cc29a" stop-opacity=".38"/><stop offset="1" stop-color="#3cc29a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="70" x2="0" y2="440"><stop offset="0" stop-color="#f8e2a6"/><stop offset=".5" stop-color="#e6bd6b"/><stop offset="1" stop-color="#c08d3a"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+  <g transform="translate(0 14)">
+    <g fill="none" stroke="url(#gold)" stroke-linejoin="round" stroke-linecap="round">
+      <path stroke-width="13" d="M142 420V262C142 196 200 172 232 134C244 120 252 106 256 88C260 106 268 120 280 134C312 172 370 196 370 262V420"/>
+      <path stroke-width="4" opacity=".6" d="M168 420V268C168 216 214 194 240 164C248 155 253 146 256 136C259 146 264 155 272 164C298 194 344 216 344 268V420"/>
+      <path stroke-width="9" d="M206 360L300 414M306 360L212 414"/>
+    </g>
+    <circle cx="256" cy="66" r="9" fill="url(#gold)"/>
+    <g transform="translate(256 226)" fill="url(#gold)">
+      <rect x="-19" y="-19" width="38" height="38" rx="2"/>
+      <rect x="-19" y="-19" width="38" height="38" rx="2" transform="rotate(45)"/>
+    </g>
+    <circle cx="256" cy="226" r="9" fill="none" stroke="#0e5f4b" stroke-width="3"/>
+    <g fill="url(#gold)">
+      <path d="M249 368C230 352 204 346 180 350V298C206 293 232 300 249 316Z"/>
+      <path d="M263 368C282 352 308 346 332 350V298C306 293 280 300 263 316Z"/>
+    </g>
+  </g>
+</svg>

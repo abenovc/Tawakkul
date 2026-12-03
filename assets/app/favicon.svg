@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#147d62"/><stop offset="1" stop-color="#083a2f"/></linearGradient>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="450"><stop offset="0" stop-color="#f8e2a6"/><stop offset="1" stop-color="#d3a24c"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <g transform="translate(256 262) scale(1.12) translate(-256 -248)" fill="url(#gold)">
+    <path fill="none" stroke="url(#gold)" stroke-width="24" stroke-linejoin="round" stroke-linecap="round" d="M142 420V262C142 196 200 172 232 134C244 120 252 106 256 88C260 106 268 120 280 134C312 172 370 196 370 262V420"/>
+    <path fill="none" stroke="url(#gold)" stroke-width="16" stroke-linecap="round" d="M212 366L298 414M300 366L214 414"/>
+    <rect x="234" y="204" width="44" height="44" rx="3"/>
+    <rect x="234" y="204" width="44" height="44" rx="3" transform="rotate(45 256 226)"/>
+    <path d="M248 370C230 354 204 348 178 352V296C206 290 232 298 248 314Z"/>
+    <path d="M264 370C282 354 308 348 334 352V296C306 290 280 298 264 314Z"/>
+  </g>
+</svg>

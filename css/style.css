@@ -126,12 +126,10 @@ p { margin: 0 0 1em; }
 }
 .topbar-in { max-width: 1200px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 16px; }
 .logo { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); flex-shrink: 0; }
-.logo-mark { width: 44px; height: 44px; position: relative; display: grid; place-items: center; }
-.logo-mark svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--accent) 35%, transparent)); }
-.logo-mark svg rect { fill: var(--accent); }
-.logo-mark svg .ring-g { fill: none; stroke: var(--gold-hi); stroke-width: 1.6; }
-.logo-mark .lm-ar { position: relative; font-family: var(--f-ar); font-size: 19px; line-height: 1; color: #fff; margin-top: -3px; }
-[data-theme="dark"] .logo-mark .lm-ar { color: #062019; }
+.logo-mark { width: 42px; height: 42px; flex-shrink: 0; display: block; transition: transform .25s ease; }
+.logo-mark svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 4px 10px rgba(8, 58, 47, .28)); }
+[data-theme="dark"] .logo-mark svg { filter: drop-shadow(0 0 1px rgba(240, 207, 134, .35)) drop-shadow(0 4px 12px rgba(0, 0, 0, .45)); }
+.logo:hover .logo-mark { transform: translateY(-1px) scale(1.04); }
 .logo-text { font-family: var(--f-head); font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
 .logo-text small { display: block; font-family: var(--f-ui); font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
 .nav { display: flex; gap: 2px; margin-left: 6px; }
