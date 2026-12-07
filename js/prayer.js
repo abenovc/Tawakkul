@@ -5,6 +5,13 @@
 'use strict';
 const { $, $$, esc, S, saveS, toast, stk, ic, route } = window.T;
 const CITIES = window.CITIES, TZ = window.KZ_TZ;
+const HOUR = 3600000, DAY = 24 * HOUR;
+// Казахстанское местное время в UTC-полях даты, независимо от часового пояса устройства.
+const cityClock = (now = Date.now()) => new Date(now + TZ * HOUR);
+const shiftDay = (d, days) => new Date(+d + days * DAY);
+const dayStart = d => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+const instantAt = (d, h) => dayStart(d) + (h - TZ) * HOUR;
+const timeOf = d => (+d - dayStart(d)) / HOUR;
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const sin = d => Math.sin(d * D2R), cos = d => Math.cos(d * D2R), tan = d => Math.tan(d * D2R);
 const asin = x => R2D * Math.asin(x), acos = x => R2D * Math.acos(Math.max(-1, Math.min(1, x))), atan2 = (y, x) => R2D * Math.atan2(y, x), acot = x => R2D * Math.atan(1 / x);
@@ -18,8 +25,8 @@ function sunPos(jd) {
 function julian(y, m, d) { if (m <= 2) { y--; m += 12; } const A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4); return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5; }
 const METHOD = { fajr: 15, isha: 15, asr: 2, off: { fajr: 0, sunrise: -5, dhuhr: 5, asr: 5, maghrib: 5, isha: 1 } };
 /* время в часах местного времени */
-function calc(date, lat, lng, tz = TZ) {
-  const jd = julian(date.getFullYear(), date.getMonth() + 1, date.getDate()) - lng / 360;
+function calc(y, m, d, lat, lng, tz = TZ) {
+  const jd = julian(y, m, d) - lng / 360;
   const noon = t => fix(12 - sunPos(jd + t).eqt, 24);
   const ang = (a, t, before) => { const s = sunPos(jd + t), x = acos((-sin(a) - sin(s.decl) * sin(lat)) / (cos(s.decl) * cos(lat))) / 15; return noon(t) + (before ? -x : x); };
   const asr = t => { const s = sunPos(jd + t); return ang(-acot(METHOD.asr + tan(Math.abs(lat - s.decl))), t); };
@@ -32,30 +39,28 @@ function calc(date, lat, lng, tz = TZ) {
   for (const k in T) out[k] = T[k] + tz - lng / 15 + METHOD.off[k] / 60;
   return out;
 }
+const schedule = (d, p) => calc(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), p.lat, p.lng);
 const NAMES = [['fajr', 'Фаджр', 'Таң'], ['sunrise', 'Восход', 'Күн шығуы'], ['dhuhr', 'Зухр', 'Бесін'], ['asr', 'Аср', 'Екінті'], ['maghrib', 'Магриб', 'Ақшам'], ['isha', 'Иша', 'Құптан']];
 const hm = h => { const m = Math.round(fix(h, 24) * 60); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 const place = () => S.geo && S.city === 'geo' ? { name: S.geo.name || 'Моё место', lat: S.geo.lat, lng: S.geo.lng } : (() => { const c = CITIES.find(c => c[0] === S.city) || CITIES[0]; return { name: c[0], lat: c[1], lng: c[2] }; })();
-const nowH = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
 /* сегодня, текущий и следующий намаз */
 function state() {
-  const p = place(), d = new Date(), t = calc(d, p.lat, p.lng);
-  const tm = new Date(d); tm.setDate(d.getDate() + 1); const t2 = calc(tm, p.lat, p.lng);
-  const ys = new Date(d); ys.setDate(d.getDate() - 1); const t0 = calc(ys, p.lat, p.lng);
-  const h = nowH();
+  const p = place(), d = cityClock(), t = schedule(d, p);
+  const h = timeOf(d);
   const order = NAMES.map(n => n[0]);
   let next = order.find(k => t[k] > h), cur;
   let nextAt, curAt;
-  if (next) { nextAt = t[next]; const i = order.indexOf(next); cur = i ? order[i - 1] : 'isha'; curAt = i ? t[cur] : t0.isha - 24; }
-  else { next = 'fajr'; nextAt = t2.fajr + 24; cur = 'isha'; curAt = t.isha; }
-  return { p, t, h, next, nextAt, cur, curAt };
+  if (next) { nextAt = t[next]; const i = order.indexOf(next); cur = i ? order[i - 1] : 'isha'; curAt = i ? t[cur] : schedule(shiftDay(d, -1), p).isha - 24; }
+  else { next = 'fajr'; nextAt = schedule(shiftDay(d, 1), p).fajr + 24; cur = 'isha'; curAt = t.isha; }
+  return { p, d, t, h, next, nextAt, cur, curAt };
 }
 const nameOf = k => NAMES.find(n => n[0] === k)[1];
 const GEN = { fajr: 'Фаджра', sunrise: 'восхода', dhuhr: 'Зухра', asr: 'Асра', maghrib: 'Магриба', isha: 'Иша' };
 const kzOf = k => NAMES.find(n => n[0] === k)[2];
 const clock = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 function phase(t, h) { return h < t.fajr || h >= t.isha ? 'night' : h < t.sunrise + .4 ? 'dawn' : h < t.asr ? 'day' : h < t.maghrib - .3 ? 'after' : 'dusk'; }
-const dateRu = d => { const s = d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }); return s.charAt(0).toUpperCase() + s.slice(1); };
-const hijri = d => { try { return new Intl.DateTimeFormat('ru-RU-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(d).replace(/(\s*(г\.|AH|ГХ|х\.))+\s*$/i, '').trim() + ' г. х.'; } catch (e) { return ''; } };
+const dateRu = d => { const s = d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); return s.charAt(0).toUpperCase() + s.slice(1); };
+const hijri = d => { try { return new Intl.DateTimeFormat('ru-RU-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d).replace(/(\s*(г\.|AH|ГХ|х\.))+\s*$/i, '').trim() + ' г. х.'; } catch (e) { return ''; } };
 
 /* дуга солнца */
 function arc(t, h) {
@@ -90,7 +95,7 @@ function bindCity(sel) {
 
 /* ================= страница «Намаз» ================= */
 route(/^namaz(?:\/(month))?$/, (root, month) => {
-  const st = state(), d = new Date();
+  const st = state(), d = st.d;
   root.innerHTML = `
   <section class="pt-hero ph-${phase(st.t, st.h)}" id="pt-hero">
     <div class="pt-clouds" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -105,7 +110,7 @@ route(/^namaz(?:\/(month))?$/, (root, month) => {
     <div class="pt-right">${arc(st.t, st.h)}</div>
     <div class="pt-tiles">${NAMES.map(([k, n, kz]) => `<div class="pt-tile ${k === st.cur && k !== 'sunrise' ? 'now' : ''} ${k === st.next ? 'next' : ''}"><span>${n}<small>${kz}</small></span><b>${hm(st.t[k])}</b></div>`).join('')}</div>
   </section>
-  ${month ? monthTable(st.p) : notifyCard() + `
+  ${month ? monthTable(st.p, d) : notifyCard() + `
   <div class="grid g2 section pt-info">
     <a class="card cont-card" href="#/zikr/${st.h < st.t.asr && st.h >= st.t.fajr ? 'morning' : 'evening'}">${stk('zikr', 'md')}<div><div class="eyebrow">Азкары</div><h3>${st.h < st.t.asr && st.h >= st.t.fajr ? 'Утренние азкары — после Фаджра' : 'Вечерние азкары — после Асра'}</h3><span class="small muted">14 зикров со счётчиком</span></div>${ic('right', 'go')}</a>
     <div class="card"><div class="card-h">${stk('bulb', 'md')}<div><h3>Как считается время</h3></div></div><p class="small" style="margin:0">По методике Духовного управления мусульман Казахстана: Фаджр и Иша — солнце на 15° под горизонтом, Аср — по ханафитскому мазхабу, с поправками в несколько минут. Расчёт идёт прямо на устройстве, без интернета. Возможна разница с muftyat.kz в 1–2 минуты.</p></div>
@@ -116,7 +121,7 @@ route(/^namaz(?:\/(month))?$/, (root, month) => {
   const tick = () => {
     if (!document.body.contains(tickEl)) { clearInterval(iv); return; }
     const s = state();
-    if (s.next !== st.next) { window.T.render(); return; }
+    if (s.next !== st.next || dayStart(s.d) !== dayStart(d)) { window.T.render(); return; }
     tickEl.textContent = clock((s.nextAt - s.h) * 3600);
     $('#pt-bar').style.width = Math.min(100, (s.h - s.curAt) / (s.nextAt - s.curAt) * 100) + '%';
   };
@@ -169,29 +174,33 @@ async function show(title, body, tag) {
 const fired = new Set();
 setInterval(() => {
   const pn = S.pn; if (!pn || !pn.on || perm() !== 'granted') return;
-  const p = place(), d = new Date(), t = calc(d, p.lat, p.lng), h = nowH();
-  NAMES.forEach(([k, n]) => {
-    if (!pn.list[k]) return;
-    const at = t[k] - (pn.before || 0) / 60, key = d.toDateString() + k + pn.before;
-    if (h >= at && h - at < 10 / 60 && !fired.has(key)) {
-      fired.add(key);
+  const p = place(), now = Date.now(), today = cityClock(now);
+  for (const at of fired) if (now - at >= 10 * 60000) fired.delete(at);
+  for (const day of [shiftDay(today, -1), today, shiftDay(today, 1)]) {
+    const t = schedule(day, p);
+    NAMES.forEach(([k, n]) => {
+      if (!pn.list[k]) return;
+      const at = Math.round(instantAt(day, t[k])) - (pn.before || 0) * 60000;
+      if (now < at || now - at >= 10 * 60000 || fired.has(at)) return;
+      fired.add(at);
       const when = pn.before ? `через ${pn.before} мин — ${hm(t[k])}` : 'наступило время намаза';
       show(k === 'sunrise' ? `Восход — ${hm(t[k])}` : `${n} — ${when}`, `${p.name} · ${k === 'sunrise' ? 'время Фаджра закончилось' : 'Аллаху акбар'}`, 'namaz-' + k);
       if (document.visibilityState === 'visible') toast(`${n}: ${pn.before ? 'через ' + pn.before + ' мин' : 'время намаза'}`, 'mosque');
-    }
-  });
+    });
+  }
 }, 20000);
 /* расписание на 30 дней в формате календаря (.ics) с напоминаниями */
 function downloadIcs() {
-  const pn = PN(), p = place(), pad = n => String(n).padStart(2, '0');
-  const utc = (d, h) => { const ms = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + (h - TZ) * 3600e3; const x = new Date(Math.round(ms / 60000) * 60000); return x.getUTCFullYear() + pad(x.getUTCMonth() + 1) + pad(x.getUTCDate()) + 'T' + pad(x.getUTCHours()) + pad(x.getUTCMinutes()) + '00Z'; };
-  const stamp = utc(new Date(), nowH());
+  const pn = PN(), p = place(), now = Date.now(), today = cityClock(now);
+  const utc = ms => new Date(Math.round(ms / 60000) * 60000).toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const stamp = utc(now);
   let ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Tawakkul//Namaz//RU\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:Намаз · ' + p.name + '\r\n';
   for (let i = 0; i < 30; i++) {
-    const d = new Date(); d.setDate(d.getDate() + i); const t = calc(d, p.lat, p.lng);
+    const d = shiftDay(today, i), t = schedule(d, p);
     NAMES.forEach(([k, n]) => {
       if (k === 'sunrise' || !pn.list[k]) return;
-      ics += 'BEGIN:VEVENT\r\nUID:' + utc(d, t[k]) + '-' + k + '@tawakkul\r\nDTSTAMP:' + stamp + '\r\nDTSTART:' + utc(d, t[k]) + '\r\nDURATION:PT15M\r\nSUMMARY:' + n + ' — намаз\r\nDESCRIPTION:' + p.name + ' · время по методике ДУМК (Tawakkul)\r\n' +
+      const start = utc(instantAt(d, t[k]));
+      ics += 'BEGIN:VEVENT\r\nUID:' + start + '-' + k + '@tawakkul\r\nDTSTAMP:' + stamp + '\r\nDTSTART:' + start + '\r\nDURATION:PT15M\r\nSUMMARY:' + n + ' — намаз\r\nDESCRIPTION:' + p.name + ' · время по методике ДУМК (Tawakkul)\r\n' +
         'BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:' + n + '\r\nTRIGGER:' + (pn.before ? '-PT' + pn.before + 'M' : 'PT0M') + '\r\nEND:VALARM\r\nEND:VEVENT\r\n';
     });
   }
@@ -203,14 +212,14 @@ function downloadIcs() {
 }
 const URL_ = window.URL;
 
-function monthTable(p) {
-  const d = new Date(), y = d.getFullYear(), m = d.getMonth(), n = new Date(y, m + 1, 0).getDate();
+function monthTable(p, d) {
+  const y = d.getUTCFullYear(), m = d.getUTCMonth(), n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   let rows = '';
   for (let i = 1; i <= n; i++) {
-    const dt = new Date(y, m, i), t = calc(dt, p.lat, p.lng);
-    rows += `<tr class="${i === d.getDate() ? 'today' : ''} ${dt.getDay() === 5 ? 'fri' : ''}"><td><b>${i}</b> <span>${dt.toLocaleDateString('ru-RU', { weekday: 'short' })}</span></td>${NAMES.map(([k]) => `<td>${hm(t[k])}</td>`).join('')}</tr>`;
+    const dt = new Date(Date.UTC(y, m, i)), t = schedule(dt, p);
+    rows += `<tr class="${i === d.getUTCDate() ? 'today' : ''} ${dt.getUTCDay() === 5 ? 'fri' : ''}"><td><b>${i}</b> <span>${dt.toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' })}</span></td>${NAMES.map(([k]) => `<td>${hm(t[k])}</td>`).join('')}</tr>`;
   }
-  return `<div class="card section pt-month"><div class="card-h">${stk('calendar', 'md')}<div><h3>${d.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })} · ${esc(p.name)}</h3><p class="small muted">Пятницы выделены. Время местное (UTC+5).</p></div></div>
+  return `<div class="card section pt-month"><div class="card-h">${stk('calendar', 'md')}<div><h3>${d.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' })} · ${esc(p.name)}</h3><p class="small muted">Пятницы выделены. Время Казахстана (UTC+5).</p></div></div>
     <div class="pt-table-wrap"><table class="pt-table"><thead><tr><th>День</th>${NAMES.map(([, n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 
@@ -218,12 +227,14 @@ function monthTable(p) {
 window.T.prayerWidget = () => {
   const st = state();
   return `<a class="pt-mini ph-${phase(st.t, st.h)}" href="#/namaz">
-    <div class="pm-l"><span class="pm-city">${esc(st.p.name)}</span><span class="pm-next">До ${GEN[st.next]}</span><b class="pm-count" data-ptcount>${clock((st.nextAt - st.h) * 3600)}</b></div>
+    <div class="pm-l"><span class="pm-city">${esc(st.p.name)}</span><span class="pm-next">До ${GEN[st.next]}</span><b class="pm-count" data-ptcount="${st.next}-${dayStart(st.d)}">${clock((st.nextAt - st.h) * 3600)}</b></div>
     <div class="pm-times">${NAMES.map(([k, n]) => `<span class="${k === st.next ? 'next' : ''}"><small>${n}</small>${hm(st.t[k])}</span>`).join('')}</div></a>`;
 };
 setInterval(() => {
   const el = $('[data-ptcount]'); if (!el) return;
-  const st = state(); el.textContent = clock((st.nextAt - st.h) * 3600);
+  const st = state();
+  if (el.dataset.ptcount !== st.next + '-' + dayStart(st.d)) el.closest('.pt-mini').outerHTML = window.T.prayerWidget();
+  else el.textContent = clock((st.nextAt - st.h) * 3600);
 }, 1000);
-window.T.prayerCalc = calc;
+window.T.prayerCalc = (date, lat, lng, tz) => calc(date.getFullYear(), date.getMonth() + 1, date.getDate(), lat, lng, tz);
 })();

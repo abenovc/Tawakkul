@@ -19,6 +19,7 @@
   <meta name="apple-mobile-web-app-title" content="Tawakkul">
   <link rel="preload" href="assets/fonts/Kitab-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/study-today.css">
   <script>
     // применяем тему до отрисовки, чтобы не было вспышки
     try { var s = JSON.parse(localStorage.getItem('tawakkul.settings') || localStorage.getItem('tartil.settings') || '{}'); var t = s.theme || 'auto';
@@ -107,11 +108,12 @@
   <script src="js/extra.js"></script>
   <script src="js/hifz.js"></script>
   <script src="js/guide.js"></script>
+  <script src="js/study-today.js"></script>
   <script>
     // приложение: работа без интернета и автообновление — новая версия подхватывается при следующем открытии
     if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
       const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
-      navigator.serviceWorker.register('sw.js').then(r => r.update());
+      navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
       navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
     }
   </script>

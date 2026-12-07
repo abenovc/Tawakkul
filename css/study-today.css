@@ -1,0 +1,64 @@
+.study-entry {
+  margin-top: 16px;
+  padding: 14px 16px;
+}
+
+.study-entry h2,
+.study-step h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.study-page {
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.study-progress {
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.study-steps {
+  display: grid;
+  gap: 14px;
+}
+
+.study-step .card-h {
+  align-items: flex-start;
+}
+
+.study-step .card-h > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.study-step .card-h .spacer {
+  display: none;
+}
+
+.study-step .card-h p {
+  margin: 2px 0 0;
+}
+
+.study-step .card-h .pill {
+  white-space: nowrap;
+}
+
+.study-ayah {
+  margin-top: 12px;
+}
+
+.study-ayah summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+
+.study-ayah .ar {
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+  line-height: 1.9;
+  text-align: start;
+}

@@ -152,24 +152,32 @@ route(/^alippe$/, root => {
 });
 
 /* ================= КУРС: урок ================= */
-route(/^alippe\/([\d-]+)$/, (root, id) => {
+route(/^alippe\/([\d-]+)(?:\/(today))?$/, (root, id, fromToday) => {
   const ls = ALL.find(l => l.id === id); if (!ls) { location.hash = '#/alippe'; return; }
   const i = ALL.indexOf(ls), prev = ALL[i - 1], next = ALL[i + 1], bk = COURSE_BOOK();
-  root.innerHTML = `<div class="lesson"><div class="crumbs"><a href="#/alippe">${ic('left')} Курс по учебнику</a><span class="spacer"></span>
+  root.innerHTML = `<div class="lesson"><div class="crumbs"><a href="${fromToday ? '#/study-today' : '#/alippe'}">${ic('left')} ${fromToday ? 'Занятие на сегодня' : 'Курс по учебнику'}</a><span class="spacer"></span>
       <a class="btn sm ghost" href="#/book/${bk.id}/${ls.page}">${stk('book', 'xs')} Страница ${ls.page} в книге</a></div>
     <div class="lesson-head"><div class="lh-ic">${stk(ls.part.stk, 'md')}</div><div><div class="eyebrow">Раздел ${ls.part.n} · ${ls.part.title} · урок ${i + 1} из ${ALL.length}</div><h1>${ls.title}</h1><div class="lh-kz">${esc(ls.kz)} · стр. ${ls.page} · ~${ls.min} мин</div></div></div>
     <div class="lesson-body" id="lb"></div>
     <div class="card done-card">${stk(P.alippe[id] ? 'check' : 'clap', 'sticker lg')}
       ${P.alippe[id] ? '<p style="margin-bottom:12px"><b>Урок пройден</b></p>' : '<p class="muted" style="margin-bottom:12px">Прочитали все слова вслух? Отметьте урок, чтобы сохранить прогресс.</p>'}
-      <button class="btn ${P.alippe[id] ? 'ghost' : ''}" id="done">${P.alippe[id] ? 'Пройти заново' : ic('check') + ' Урок пройден'}</button></div>
+      ${fromToday ? '<button class="btn" id="study-block">' + ic('check') + ' Блок разобран</button>' : ''}
+      ${P.alippe[id] && fromToday ? '' : `<button class="btn ${P.alippe[id] || fromToday ? 'ghost' : ''}" id="done">${P.alippe[id] ? 'Пройти заново' : ic('check') + ' Урок пройден'}</button>`}</div>
     <div class="lnav">${prev ? `<a class="btn ghost" href="#/alippe/${prev.id}">${ic('left')} ${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="btn" href="#/alippe/${next.id}">${esc(next.title)} ${ic('right')}</a>` : `<a class="btn" href="#/read">К чтению сур ${ic('right')}</a>`}</div></div>`;
   const lb = $('#lb');
   ls.blocks.forEach(b => lb.appendChild(ablock(b)));
   P.alippeLast = id; saveP();
-  $('#done').onclick = () => {
+  function finishStudyBlock() {
+    window.T.studyToday.finishLesson(id);
+    location.hash = '#/study-today';
+  }
+  if (fromToday) $('#study-block').onclick = finishStudyBlock;
+  const doneBtn = $('#done');
+  if (doneBtn) doneBtn.onclick = () => {
     if (P.alippe[id]) { delete P.alippe[id]; saveP(); window.T.render(); return; }
     P.alippe[id] = true; addXP(10); toast('Урок пройден! +10 опыта', 'party');
-    location.hash = next ? '#/alippe/' + next.id : '#/alippe';
+    if (fromToday) finishStudyBlock();
+    else location.hash = next ? '#/alippe/' + next.id : '#/alippe';
   };
 });
 
