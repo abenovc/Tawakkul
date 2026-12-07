@@ -1,27 +1,74 @@
-/* Tawakkul — сервис-воркер: приложение открывается и работает без интернета.
-   Ядро сайта кэшируется при установке, суры, страницы мусхафа, звуки и книги — при первом открытии. */
-const VERSION = 'tawakkul-20261203-2242';
-const CORE = ["./","index.html","manifest.webmanifest","css/style.css","js/alippe.js","js/core.js","js/extra.js","js/hadith.js","js/hifz.js","js/icons.js","js/practice.js","js/prayer.js","js/quran.js","js/search.js","js/translit.js","js/views.js","js/zikr.js","js/data/alippe.js","js/data/alippe_audio.js","js/data/asma.js","js/data/azkar.js","js/data/books.js","js/data/cities.js","js/data/hadith.js","js/data/lessons.js","js/data/letters.js","js/data/native.js","js/data/pages.js","js/data/quran.js","js/data/surahs.js","js/data/tajweed.js","assets/fonts/Kitab-Bold.woff2","assets/fonts/Kitab-Regular.woff2","assets/fonts/OldMadina.woff2","assets/app/apple-touch-icon.png","assets/app/favicon-32.png","assets/app/favicon.svg","assets/app/icon-192.png","assets/app/icon-512.png"];
-self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+/* Tawakkul — офлайн-версия приложения. */
+const VERSION = 'tawakkul-20261207-testt';
+const SCOPE = self.registration.scope;
+const CACHE_PREFIX = 'tawakkul:' + SCOPE + ':';
+const APP_CACHE = CACHE_PREFIX + VERSION;
+const SHELL = new URL('index.html', SCOPE).href;
+const ASSETS = [
+  'assets/fonts/Kitab-Bold.woff2',
+  'assets/fonts/Kitab-Regular.woff2',
+  'assets/fonts/OldMadina.woff2',
+  'assets/app/icon-192.png',
+  'assets/app/icon-512.png',
+];
+
+async function installShell() {
+  const response = await fetch(SHELL, { cache: 'reload' });
+  if (!response.ok) throw new Error('Не удалось загрузить index.html');
+  const html = await response.clone().text();
+  const paths = new Set(ASSETS.map(path => new URL(path, SCOPE).href));
+  for (const [, path] of html.matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)=["']([^"']+)["']/gi)) {
+    const url = new URL(path, SCOPE).href;
+    if (url.startsWith(SCOPE)) paths.add(url);
+  }
+  const cache = await caches.open(APP_CACHE);
+  await cache.addAll([...paths].map(url => new Request(url, { cache: 'reload' })));
+  await cache.put(SHELL, response);
+  await self.skipWaiting();
+}
+self.addEventListener('install', e => e.waitUntil(installShell()));
+
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== APP_CACHE).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+async function serve(request, key) {
+  const cache = await caches.open(APP_CACHE);
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  try {
+    const response = await fetch(request);
+    if (response.ok && response.status !== 206) {
+      try { await cache.put(key, response.clone()); } catch (err) { /* Место в кэше может закончиться. */ }
+    }
+    return response;
+  } catch (err) {
+    return Response.error();
+  }
+}
+
 self.addEventListener('fetch', e => {
-  const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return; // аудио чтецов и шрифты Google — из сети
-  // сама страница — сначала из сети, чтобы сразу видеть новую версию; без сети — из кэша
-  if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put('index.html', c)); return r; })
-      .catch(() => caches.match('index.html')));
+  const { request } = e;
+  if (request.method !== 'GET' || !request.url.startsWith(SCOPE)) return;
+  const url = new URL(request.url);
+  if (request.headers.has('range') || url.pathname.endsWith('.pdf')) return;
+  if (request.mode === 'navigate') {
+    const path = url.origin + url.pathname;
+    if (path === SCOPE || path === SHELL) e.respondWith(serve(request, SHELL));
     return;
   }
-  // остальные файлы: сначала кэш, в фоне — обновление
-  e.respondWith(caches.open(VERSION).then(async c => {
-    const hit = await c.match(e.request, { ignoreSearch: true });
-    const net = fetch(e.request).then(r => { if (r.ok && !url.pathname.endsWith('.pdf')) c.put(e.request, r.clone()); return r; }).catch(() => hit);
-    return hit || net;
-  }));
+  e.respondWith(serve(request, request.url));
 });
+
 /* нажатие на уведомление о намазе открывает приложение */
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => cs.length ? cs[0].focus() : self.clients.openWindow('./#/namaz')));
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const app = cs.find(c => c.url.startsWith(SCOPE));
+    return app ? app.focus() : self.clients.openWindow(new URL('./#/namaz', SCOPE).href);
+  }));
 });

@@ -364,7 +364,7 @@ function render() {
 /* раздел меню, к которому относится адрес */
 function sectOf(h) {
   const top = (h || '').replace(/^#\/?/, '').split('/')[0] || 'home', narrow = window.innerWidth < 960;
-  return { letter: 'lessons', alphabet: 'lessons', tajweed: 'lessons', lesson: 'lessons', alippe: 'lessons', practice: 'lessons',
+  return { letter: 'lessons', alphabet: 'lessons', tajweed: 'lessons', lesson: 'lessons', alippe: 'lessons', practice: 'lessons', 'study-today': 'home',
     read: 'quran', mushaf: 'quran', qpage: 'quran', hifz: 'quran', zikr: 'namaz', dua: 'namaz',
     book: 'more', books: 'more', names: 'more', calendar: 'more', achievements: 'more', progress: 'more', hadith: 'more', start: 'more' }[top] || top;
 }

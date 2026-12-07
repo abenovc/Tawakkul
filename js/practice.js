@@ -26,10 +26,9 @@ const GEN = {
     return { q: 'Какая из этих букв звучит в слове?', audio: b => Sound.play(URL.word(w[1] + '.mp3'), b),
       o: opts.map(x => ({ h: x.c, v: x.id, cls: 'ar-opt' })), a: l.id, report: w[0] + ' (' + w[1] + ')', explain: wordInfo(w, l) };
   },
-  name() {
-    const l = pick(L);
+  name(l = pick(L), readName = true) {
     return { q: 'Как называется эта буква?', prompt: '<div class="big-ar">' + l.c + '</div>',
-      o: letterOpts(l).map(x => ({ h: x.name, v: x.id })), a: l.id, after: () => { if ((window.LETTER_NAMES || {})[l.id]) window.T.letterName(l.id); } };
+      o: letterOpts(l).map(x => ({ h: x.name, v: x.id })), a: l.id, after: () => { if (readName && (window.LETTER_NAMES || {})[l.id]) window.T.letterName(l.id); } };
   },
   syllable() {
     const l = pick(L), keys = V.map(v => v.key);
@@ -73,6 +72,34 @@ const GEN = {
   }
 };
 
+function trackLetter(question) {
+  const original = question.after, id = question.a;
+  question.after = correct => {
+    if (!P.letterReview || typeof P.letterReview !== 'object' || Array.isArray(P.letterReview)) P.letterReview = {};
+    const missed = Number(P.letterReview[id]) || 0;
+    if (!correct) {
+      P.letterReview[id] = missed + 1;
+      saveP();
+    } else if (missed) {
+      delete P.letterReview[id];
+      saveP();
+    }
+    if (original) original(correct);
+  };
+  return question;
+}
+const letterTrainers = new Set(['name', 'forms', 'sound', 'pairs']);
+
+T.dailyLetters = day => {
+  const missed = P.letterReview || {};
+  const priority = L.filter(l => missed[l.id] > 0).sort((a, b) => missed[b.id] - missed[a.id]);
+  const start = day % L.length;
+  const rotated = L.slice(start).concat(L.slice(0, start));
+  return [...new Set([...priority, ...rotated])].slice(0, 3).map(l => l.id);
+};
+T.dailyLetterQuestions = ids => ids.filter(id => Object.hasOwn(LBY, id))
+  .map(id => trackLetter(GEN.name(LBY[id], false)));
+
 window.PRACTICE = [
   { id: 'sound', name: 'Звук → буква', icon: 'ear', desc: 'Чтец читает слово из Корана — определите, какая буква в нём звучит. Варианты подобраны из похожих звуков.' },
   { id: 'pairs', name: 'Похожие звуки', icon: 'scale', desc: '<span class="ar-inline">ح</span> или <span class="ar-inline">ه</span>? <span class="ar-inline">س</span> или <span class="ar-inline">ص</span>? <span class="ar-inline">ق</span> или <span class="ar-inline">ك</span>? Слова в исполнении чтеца — тренировка самых трудных для русского уха пар.' },
@@ -96,7 +123,10 @@ route(/^practice\/(\w+)$/, (root, id) => {
   root.innerHTML = `<div style="max-width:720px;margin:0 auto"><div class="crumbs"><a href="#/practice">${T.ic('left')} Все тренажёры</a></div>
     <div class="page-head compact"><div class="ph-text"><h1>${p.name}</h1><p>${p.desc}</p></div><div class="ph-art">${T.stk(p.icon, 'sticker lg')}</div></div><div id="qz"></div></div>`;
   if (id === 'cards') return cards($('#qz'));
-  const make = () => Array.from({ length: 10 }, () => GEN[id]());
+  const make = () => Array.from({ length: 10 }, () => {
+    const question = GEN[id]();
+    return letterTrainers.has(id) ? trackLetter(question) : question;
+  });
   mountQuiz($('#qz'), make(), { regen: make, backHref: '#/practice', backLabel: 'Другие тренажёры', xpPer: 2,
     onFinish(right, total) { const r = P.quiz[id] || { best: 0, total, runs: 0 }; r.runs++; r.best = Math.max(r.best, right); r.total = total; P.quiz[id] = r; saveP(); } });
 });

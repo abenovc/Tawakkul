@@ -42,6 +42,7 @@ route(/^$/, root => {
   const ql = P.qlast && window.SURAHS[P.qlast.s - 1];
 
   root.innerHTML = `${window.T.prayerWidget ? window.T.prayerWidget() : ''}
+  ${window.T.studyToday.homeCard()}
   <section class="section-first">
     <div class="sec-head"><h2>Главное для вас</h2><span class="spacer"></span><a href="#/start" class="link-more">Изменить ${ic('right')}</a></div>
     <div class="quick">${window.T.focusTiles()}</div>
