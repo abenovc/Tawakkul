@@ -82,7 +82,7 @@ function arc(t, h) {
 }
 function citySelect(id) {
   return `<label class="pt-city"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-    <select id="${id}" aria-label="Город">${CITIES.map(c => `<option ${c[0] === place().name && S.city !== 'geo' ? 'selected' : ''}>${c[0]}</option>`).join('')}<option value="geo" ${S.city === 'geo' ? 'selected' : ''}>📍 ${S.geo && S.city === 'geo' ? esc(S.geo.name || 'Моё место') : 'Определить по геолокации'}</option></select></label>`;
+    <select id="${id}" aria-label="Город">${CITIES.map(c => `<option value="${c[0]}" ${c[0] === place().name && S.city !== 'geo' ? 'selected' : ''}>${c[0]}</option>`).join('')}<option value="geo" ${S.city === 'geo' ? 'selected' : ''}>📍 ${S.geo && S.city === 'geo' ? esc(S.geo.name || 'Моё место') : 'Определить по геолокации'}</option></select></label>`;
 }
 function bindCity(sel) {
   sel.onchange = () => {
@@ -166,6 +166,7 @@ function bindNotify() {
   $('#pn-ics').onclick = () => downloadIcs();
 }
 async function show(title, body, tag) {
+  const tr = window.I18N ? window.I18N.tr : x => x; title = tr(title); body = tr(body);
   const opt = { body, tag, icon: 'assets/app/icon-192.png', badge: 'assets/app/icon-192.png', vibrate: [200, 100, 200], renotify: true };
   try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) { r.showNotification(title, opt); return; } } catch (e) {}
   try { new Notification(title, opt); } catch (e) {}

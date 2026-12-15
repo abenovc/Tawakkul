@@ -50,13 +50,14 @@ function onboarding(force) {
   const draw = () => {
     if (step === 0) box.innerHTML = `<div class="onb-card">
       <div class="onb-top">${stk('starcrescent', 'sticker lg')}<div><div class="eyebrow">Ассаляму алейкум!</div><h2>Добро пожаловать в Tawakkul</h2></div></div>
+      <div class="onb-lang"><span class="small muted" data-noi18n>Тіл / Язык</span>${window.I18N ? window.I18N.langSeg() : ''}</div>
       <p class="muted">Скажите, что вам нужнее всего, — главная страница покажет это первым. Остальное всегда под рукой в нижнем меню.</p>
       <div class="onb-opts">${FOCUS.map(([k, t, d, i]) => `<button class="onb-o ${focus === k ? 'on' : ''}" data-f="${k}">${stk(i, 'md')}<div><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>
       <div class="onb-f">${force ? '<button class="btn ghost" data-x>Закрыть</button>' : '<button class="btn ghost" data-skip>Пропустить</button>'}<span class="spacer"></span><span class="onb-dots"><i class="on"></i><i></i><i></i></span></div></div>`;
     if (step === 1) box.innerHTML = `<div class="onb-card">
       <div class="onb-top">${stk('mosque', 'sticker lg')}<div><div class="eyebrow">Шаг 2 из 3</div><h2>Ваш город</h2></div></div>
       <p class="muted">Чтобы показывать время намаза. Можно изменить потом на странице «Намаз».</p>
-      <select id="onb-city" class="onb-city">${window.CITIES.map(c => `<option ${c[0] === (S.city || 'Астана') ? 'selected' : ''}>${c[0]}</option>`).join('')}</select>
+      <select id="onb-city" class="onb-city">${window.CITIES.map(c => `<option value="${c[0]}" ${c[0] === (S.city || 'Астана') ? 'selected' : ''}>${c[0]}</option>`).join('')}</select>
       <div class="onb-f"><button class="btn ghost" data-back>${ic('left')} Назад</button><span class="spacer"></span><span class="onb-dots"><i></i><i class="on"></i><i></i></span><button class="btn" data-next>Дальше ${ic('right')}</button></div></div>`;
     if (step === 2) box.innerHTML = `<div class="onb-card">
       <div class="onb-top">${stk('bulb', 'sticker lg')}<div><div class="eyebrow">Шаг 3 из 3</div><h2>Как здесь всё устроено</h2></div></div>

@@ -594,6 +594,7 @@ route(/^progress$/, root => {
           <button class="play" data-snd="ba_a" title="Послушать пример">${ic('play')}</button></div>
           <p class="small muted" style="margin:6px 0 0">Нейроголоса Microsoft (арабский, Саудовская Аравия). Эталон произношения — чтецы Корана.</p></div>
         <div style="grid-column:1/-1"><div class="set-l">Фон приложения</div>${window.T.bgPicker()}<p class="small muted" style="margin:6px 0 0">Фото — Wikimedia Commons, свободные лицензии; авторы указаны в разделе «Ещё». Изображений пророков нет: в исламе их изображать запрещено.</p></div>
+        <div><div class="set-l">Тіл / Язык</div>${window.I18N ? window.I18N.langSeg() : ''}</div>
         <div><div class="set-l">Тема</div><div class="seg" id="theme">${[['auto', 'Авто'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(([k, n]) => `<button data-v="${k}" class="${S.theme === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
         <div><div class="set-l">Размер арабского текста: <b id="sc-v">${Math.round(S.scale * 100)}%</b></div><input type="range" id="sc" min="0.7" max="1.8" step="0.1" value="${S.scale}" style="width:100%;accent-color:var(--accent)"></div>
         <div><div class="set-l">Чтец по умолчанию</div><select id="rc" style="width:100%">${RECITERS.map(([k, n]) => `<option value="${k}" ${k === S.reciter ? 'selected' : ''}>${n}</option>`).join('')}</select></div>

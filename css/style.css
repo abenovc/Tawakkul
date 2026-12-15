@@ -161,6 +161,7 @@ p { margin: 0 0 1em; }
   display: grid; place-items: center; font-size: 15px; font-weight: 800; transition: background .15s, transform .1s;
 }
 .icon-btn .ic { width: 18px; height: 18px; }
+.lang-btn { width: auto; min-width: 38px; padding: 0 9px; font-size: 12.5px; letter-spacing: .03em; font-family: var(--f-ui); }
 .icon-btn:hover { background: var(--surface-2); }
 .icon-btn:active { transform: scale(.95); }
 @media (max-width: 1120px) { .search-btn span:not(.kbd) { display: none; } .search-btn .kbd { display: none; } .search-btn { padding: 0 10px; } }
@@ -1772,6 +1773,8 @@ a.qa-k { text-decoration: none; }
 .onb-card { width: 100%; max-width: 620px; max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 26px; padding: 24px; box-shadow: var(--shadow-lg); }
 .onb-top { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
 .onb-top h2 { margin: 0; font-size: 24px; }
+.onb-lang { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; flex-wrap: wrap; }
+.lang-seg button { min-width: 92px; }
 .onb-opts { display: grid; gap: 10px; margin: 14px 0 18px; }
 .onb-o { display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px; border-radius: 18px; border: 1.5px solid var(--line-2); background: var(--surface); transition: border-color .15s, background .15s; }
 .onb-o:hover, .onb-o.on { border-color: var(--accent); background: var(--accent-soft); }
