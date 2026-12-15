@@ -194,15 +194,15 @@ setInterval(() => {
 function downloadIcs() {
   const pn = PN(), p = place(), now = Date.now(), today = cityClock(now);
   const utc = ms => new Date(Math.round(ms / 60000) * 60000).toISOString().replace(/[-:]|\.\d{3}/g, '');
-  const stamp = utc(now);
+  const stamp = utc(now), tr = window.I18N ? window.I18N.tr : x => x;
   let ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Tawakkul//Namaz//RU\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:Намаз · ' + p.name + '\r\n';
   for (let i = 0; i < 30; i++) {
     const d = shiftDay(today, i), t = schedule(d, p);
     NAMES.forEach(([k, n]) => {
       if (k === 'sunrise' || !pn.list[k]) return;
       const start = utc(instantAt(d, t[k]));
-      ics += 'BEGIN:VEVENT\r\nUID:' + start + '-' + k + '@tawakkul\r\nDTSTAMP:' + stamp + '\r\nDTSTART:' + start + '\r\nDURATION:PT15M\r\nSUMMARY:' + n + ' — намаз\r\nDESCRIPTION:' + p.name + ' · время по методике ДУМК (Tawakkul)\r\n' +
-        'BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:' + n + '\r\nTRIGGER:' + (pn.before ? '-PT' + pn.before + 'M' : 'PT0M') + '\r\nEND:VALARM\r\nEND:VEVENT\r\n';
+      ics += 'BEGIN:VEVENT\r\nUID:' + start + '-' + k + '@tawakkul\r\nDTSTAMP:' + stamp + '\r\nDTSTART:' + start + '\r\nDURATION:PT15M\r\nSUMMARY:' + tr(n) + ' — намаз\r\nDESCRIPTION:' + tr(p.name) + ' · ' + tr('время по методике ДУМК') + ' (Tawakkul)\r\n' +
+        'BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:' + tr(n) + '\r\nTRIGGER:' + (pn.before ? '-PT' + pn.before + 'M' : 'PT0M') + '\r\nEND:VALARM\r\nEND:VEVENT\r\n';
     });
   }
   ics += 'END:VCALENDAR\r\n';

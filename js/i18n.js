@@ -2,7 +2,7 @@
    Страницы пишутся по-русски, а этот модуль переводит готовый текст на лету по словарю js/data/kk.js:
    текстовые узлы и подсказки (title, placeholder, aria-label). Числа в строке подставляются в шаблон:
    «Урок 3 из 31» ищется в словаре как «Урок {0} из {1}». Строки, которых нет в словаре, остаются русскими.
-   Содержание (перевод смыслов Корана, хадисов, тексты уроков) не переводится — это не интерфейс.
+   Содержание (уроки, хадисы, дуа, перевод смыслов Корана) переводится в самих данных — см. CONTENT ниже и js/data/kk_content.js.
    Язык: настройка S.lang или ?lang=kk в адресе. Проверка полноты словаря: ?lang=kk&i18n-audit (см. ниже). */
 (function () {
 'use strict';
@@ -16,6 +16,16 @@ const CYR = /[А-Яа-яЁё]/;
 const KAZ = /[ӘәҚқҒғҢңҮүҰұҺһІіӨө]/; // строка уже по-казахски (транскрипция, названия из учебника)
 const NUM = /\d+(?:[.,]\d+)?/g;
 const PATTERNS = KK.patterns(tr);
+/* содержание (уроки, таджвид, азкары, дуа, хадисы, книги, слова и аяты) переводится прямо в данных, до отрисовки: js/data/kk_content.js */
+const CONTENT = window.KK_CONTENT;
+if (lang === 'kk' && CONTENT) {
+  const one = v => CONTENT.text[v] || tr(v);
+  const deep = o => { for (const k in o) { const v = o[k]; if (typeof v === 'string') { if (CYR.test(v)) o[k] = one(v); } else if (v && typeof v === 'object') deep(v); } };
+  ['STAGES', 'LESSONS', 'SIGNS', 'WAQF', 'ZONES', 'LETTERS', 'VOWELS', 'MUQ', 'TAJWEED', 'ALIPPE', 'SAJDA', 'AZKAR', 'TASBIH', 'DUA_CATS', 'DUA', 'HADITH_TOPICS', 'HADITH', 'ASMA', 'BOOKS']
+    .forEach(n => window[n] && deep(window[n]));
+  const Q = window.QURAN;
+  if (Q) Q.surahs.concat(Q.extra || []).forEach(s => s.verses.forEach(v => { v.ru = CONTENT.verses[v.k] || v.ru; v.w.forEach(w => { w.ru = CONTENT.words[w.t] || w.ru; }); }));
+}
 /* названия букв подставляются прямо в данные: по тексту букву «Каф» не отличить от суры «Каф» */
 if (lang === 'kk' && KK.letters) (window.LETTERS || []).forEach(l => { l.name = KK.letters[l.id] || l.name; });
 

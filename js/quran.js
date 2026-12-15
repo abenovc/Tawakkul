@@ -7,7 +7,12 @@ const NPAGES = 604;
 const CACHE = {}, MCACHE = {};
 window.QSURAH = (n, rows) => { CACHE[n] = rows; };
 window.MPAGE = (p, lines) => { MCACHE[p] = lines; };
-const load = n => CACHE[n] ? Promise.resolve(CACHE[n]) : loadScript('js/quran/' + pad3(n) + '.js').then(() => CACHE[n]);
+/* на казахском перевод смыслов (Халифа Алтай) лежит отдельно: js/quran/kk/ */
+const KKQ = {}, isKk = !!window.I18N && window.I18N.lang === 'kk';
+window.QSURAHKK = (n, rows) => { KKQ[n] = rows; };
+const load = n => CACHE[n] && (!isKk || KKQ[n]) ? Promise.resolve(CACHE[n]) : Promise.all([
+  CACHE[n] || loadScript('js/quran/' + pad3(n) + '.js'), isKk && loadScript('js/quran/kk/' + pad3(n) + '.js')
+]).then(() => { if (isKk) KKQ[n].forEach((t, i) => { CACHE[n][i][2] = t; }); return CACHE[n]; });
 const loadPage = p => MCACHE[p] ? Promise.resolve(MCACHE[p]) : loadScript('js/mushaf/' + pad3(p) + '.js').then(() => MCACHE[p]);
 const LEARN = {}; window.T.Q.surahs.forEach(s => { LEARN[s.n] = String(s.n); }); LEARN[2] = 'kursi';
 ['qtr', 'qtl', 'qtj'].forEach((k, i) => { if (S[k] === undefined) S[k] = [true, true, false][i]; });

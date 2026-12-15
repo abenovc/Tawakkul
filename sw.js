@@ -1,5 +1,5 @@
 /* Tawakkul — офлайн-версия приложения. */
-const VERSION = 'tawakkul-20261215-2050';
+const VERSION = 'tawakkul-20261215-2134';
 const SCOPE = self.registration.scope;
 const CACHE_PREFIX = 'tawakkul:' + SCOPE + ':';
 const APP_CACHE = CACHE_PREFIX + VERSION;

@@ -9,7 +9,8 @@ const sidOf = s => s.n === 2 ? 'kursi' : s.n;
 let INDEX = null;
 function build() {
   const I = [];
-  const add = (type, t, sub, h, keys, icon) => I.push({ type, t, sub, h, icon, k: norm([t, sub, keys].join(' ')), ar: strip(String(keys || '')) });
+  const tr = window.I18N && window.I18N.lang === 'kk' ? window.I18N.tr : null; // на казахском ищем и по переводу, и по русскому названию
+  const add = (type, t, sub, h, keys, icon) => I.push({ type, t, sub, h, icon, k: norm((tr ? [tr(t), tr(sub)] : []).concat(t, sub, keys).join(' ')), ar: strip(String(keys || '')) });
   [['Главная', '#/', 'mosque', 'home начало'], ['Алфавит', '#/alphabet', 'pen', 'буквы'], ['Таблица слогов', '#/alphabet/syllables', 'speaker', 'слоги харакаты'],
    ['Формы букв', '#/alphabet/forms', 'puzzle', 'начало середина конец'], ['Места выхода звуков', '#/alphabet/zones', 'tongue', 'махрадж махраджи'],
    ['Уроки', '#/lessons', 'books', 'курс'], ['Таджвид', '#/tajweed', 'palette', 'правила'], ['Коран', '#/quran', 'quran', 'суры коран мусхаф чтение'], ['Пословный разбор сур', '#/quran/learn', 'book', 'чтение пословно'],

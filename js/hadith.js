@@ -69,7 +69,7 @@ route(/^hadith(?:\/(\d+))?$/, (root, start) => {
   track.onclick = async e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const i = +b.closest('[data-i]').dataset.i, h = H[i];
-    const text = `${h.ar}\n\n«${h.ru}»\n\nПередаёт ${h.by}. ${h.src}`;
+    const text = `${h.ar}\n\n«${h.ru}»\n\n${(window.I18N ? window.I18N.tr : x => x)('Передаёт')} ${h.by}. ${h.src}`;
     if (b.dataset.act === 'fav') {
       const on = P.hfav.includes(i); P.hfav = on ? P.hfav.filter(x => x !== i) : P.hfav.concat(i); saveP();
       b.classList.toggle('on', !on); b.innerHTML = ic(on ? 'bookmark' : 'bookmarked') + `<span>${on ? 'В избранное' : 'В избранном'}</span>`;
